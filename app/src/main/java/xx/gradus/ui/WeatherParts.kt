@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.res.stringArrayResource
@@ -39,7 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import xx.gradus.AppSettings
 import xx.gradus.Day
-import xx.gradus.MoonNow
+import xx.gradus.MoonPass
 import xx.gradus.NO_VALUE
 import xx.gradus.PressureUnit
 import xx.gradus.TempUnit
@@ -201,26 +202,62 @@ fun WindArrow(fromDegrees: Double, size: Dp) {
     }
 }
 
-// ---------- Sun ----------
+// ---------- Sun and moon ----------
+
+/** Whether the sun is up on [day] at [now], the place's local time. */
+fun sunIsUp(day: Day, now: LocalDateTime): Boolean = sunProgressAt(day, now) != null
+
+private fun sunProgressAt(day: Day, now: LocalDateTime): Float? =
+    sunProgress(now.minuteOfEpoch(), day.sunrise?.minuteOfEpoch(), day.sunset?.minuteOfEpoch())
 
 /**
  * Sunrise and sunset under an arc, the day's length inside it, and the sun on
- * the arc where it stands now. [now] is the place's local time. The moon, while
- * it is up, rides the same arc as a hollow ring, [moonProgress] along its own
- * way from rise to set.
+ * the arc where it stands now. [now] is the place's local time.
  */
 @Composable
-fun SunArc(day: Day, now: LocalDateTime, modifier: Modifier = Modifier, moonProgress: Float? = null) {
-    val sunrise = day.sunrise
-    val sunset = day.sunset
-    val progress = sunProgress(
-        now.minuteOfEpoch(),
-        sunrise?.minuteOfEpoch(),
-        sunset?.minuteOfEpoch(),
-    )
+fun SunArc(day: Day, now: LocalDateTime, modifier: Modifier = Modifier) {
+    SkyArc(
+        sunProgressAt(day, now),
+        day.sunrise,
+        day.sunset,
+        SunArcColor,
+        daylightText(day.daylightSeconds),
+        modifier,
+    ) { at -> drawSun(at) }
+}
+
+/**
+ * The moon's pass at night, in the sun arc's place: moonrise and moonset under
+ * the arc, and the moon in its phase on it where it stands now.
+ */
+@Composable
+fun MoonArc(pass: MoonPass, elongation: Double, southern: Boolean, modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.onSurface
+    val fill = MaterialTheme.colorScheme.surface
+    SkyArc(pass.progress, pass.rise, pass.set, MaterialTheme.colorScheme.onSurfaceVariant, null, modifier) { at ->
+        val r = MOON_ON_ARC_RADIUS.toPx()
+        // The page's colour under the disc, so the arc does not run through its dark part.
+        drawCircle(fill, r, at)
+        drawMoonPhase(at, r, elongation, southern, color)
+    }
+}
+
+/**
+ * An arc from rise to set with both times under it, the way so far drawn in
+ * [trail] and [body] drawn where it stands at [progress]; [inside] written
+ * under the arc's top. Nothing rides the arc while [progress] is null.
+ */
+@Composable
+private fun SkyArc(
+    progress: Float?,
+    rise: LocalDateTime?,
+    set: LocalDateTime?,
+    trail: Color,
+    inside: String?,
+    modifier: Modifier,
+    body: DrawScope.(Offset) -> Unit,
+) {
     val track = MaterialTheme.colorScheme.outlineVariant
-    val moonColor = MaterialTheme.colorScheme.onSurface
-    val moonFill = MaterialTheme.colorScheme.surface
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.width(SUN_ARC_WIDTH).height(SUN_ARC_WIDTH / 2), contentAlignment = Alignment.BottomCenter) {
             Canvas(Modifier.matchParentSize()) {
@@ -228,113 +265,82 @@ fun SunArc(day: Day, now: LocalDateTime, modifier: Modifier = Modifier, moonProg
                 // Room left around the arc for the rays of the sun riding on it.
                 val radius = size.width / 2 - 13.dp.toPx()
                 val center = Offset(size.width / 2, size.height)
-                drawArc(
-                    color = track,
+                fun arc(color: Color, sweep: Float) = drawArc(
+                    color = color,
                     startAngle = 180f,
-                    sweepAngle = 180f,
+                    sweepAngle = sweep,
                     useCenter = false,
                     topLeft = Offset(center.x - radius, center.y - radius),
                     size = Size(radius * 2, radius * 2),
                     style = Stroke(stroke, cap = StrokeCap.Round),
                 )
-                fun onArc(p: Float): Offset {
-                    val a = Math.toRadians(180.0 + 180.0 * p)
-                    return Offset(center.x + radius * cos(a).toFloat(), center.y + radius * sin(a).toFloat())
-                }
+                arc(track, 180f)
                 if (progress != null) {
-                    drawArc(
-                        color = SunArcColor,
-                        startAngle = 180f,
-                        sweepAngle = 180f * progress,
-                        useCenter = false,
-                        topLeft = Offset(center.x - radius, center.y - radius),
-                        size = Size(radius * 2, radius * 2),
-                        style = Stroke(stroke, cap = StrokeCap.Round),
-                    )
-                    val sun = onArc(progress)
-                    drawCircle(SunArcColor, radius = 6.dp.toPx(), center = sun)
-                    repeat(SUN_RAYS) { i ->
-                        val ray = Math.toRadians(i * 360.0 / SUN_RAYS)
-                        val dx = cos(ray).toFloat()
-                        val dy = sin(ray).toFloat()
-                        drawLine(
-                            SunArcColor,
-                            Offset(sun.x + dx * 8.5f.dp.toPx(), sun.y + dy * 8.5f.dp.toPx()),
-                            Offset(sun.x + dx * 12.dp.toPx(), sun.y + dy * 12.dp.toPx()),
-                            strokeWidth = 2.dp.toPx(),
-                            cap = StrokeCap.Round,
-                        )
-                    }
-                }
-                // A ring with the page's colour inside, so the arc does not run through it.
-                if (moonProgress != null) {
-                    val moon = onArc(moonProgress)
-                    drawCircle(moonFill, radius = 5.dp.toPx(), center = moon)
-                    drawCircle(moonColor, radius = 5.dp.toPx(), center = moon, style = Stroke(1.5f.dp.toPx()))
+                    arc(trail, 180f * progress)
+                    val a = Math.toRadians(180.0 + 180.0 * progress)
+                    this.body(Offset(center.x + radius * cos(a).toFloat(), center.y + radius * sin(a).toFloat()))
                 }
             }
-            Text(daylightText(day.daylightSeconds), style = MaterialTheme.typography.bodyMedium)
+            if (inside != null) Text(inside, style = MaterialTheme.typography.bodyMedium)
         }
         Row(Modifier.width(SUN_ARC_WIDTH), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(sunrise?.format(HourFormat) ?: NO_VALUE, style = MaterialTheme.typography.bodyLarge)
-            Text(sunset?.format(HourFormat) ?: NO_VALUE, style = MaterialTheme.typography.bodyLarge)
+            Text(rise?.format(HourFormat) ?: NO_VALUE, style = MaterialTheme.typography.bodyLarge)
+            Text(set?.format(HourFormat) ?: NO_VALUE, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
 
-/**
- * Moonrise, the moon's phase and moonset, a line under the sun arc and as wide.
- * Times are the place's local ones; a dash for a day the moon does not rise or set.
- */
-@Composable
-fun MoonLine(moon: MoonNow, southern: Boolean, modifier: Modifier = Modifier) {
-    val style = MaterialTheme.typography.bodyMedium
-    Row(
-        modifier.width(SUN_ARC_WIDTH),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(moon.rise?.format(HourFormat) ?: NO_VALUE, style = style)
-        MoonPhase(moon.elongation, southern, MaterialTheme.colorScheme.onSurface, 18.dp)
-        Text(moon.set?.format(HourFormat) ?: NO_VALUE, style = style)
+/** The sun with its rays round [at], 12dp to the rays' tips. */
+private fun DrawScope.drawSun(at: Offset) {
+    drawCircle(SunArcColor, radius = 6.dp.toPx(), center = at)
+    repeat(SUN_RAYS) { i ->
+        val ray = Math.toRadians(i * 360.0 / SUN_RAYS)
+        val dx = cos(ray).toFloat()
+        val dy = sin(ray).toFloat()
+        drawLine(
+            SunArcColor,
+            Offset(at.x + dx * 8.5f.dp.toPx(), at.y + dy * 8.5f.dp.toPx()),
+            Offset(at.x + dx * 12.dp.toPx(), at.y + dy * 12.dp.toPx()),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
     }
 }
 
 /**
- * The moon's disc outlined, its lit part filled: the limb on the sun's side
- * and the terminator, an ellipse whose half-width follows the phase. Lit on
- * the right while waxing as the northern hemisphere sees it, mirrored south
- * of the equator.
+ * The moon's disc of radius [r] outlined, its lit part filled: the limb on the
+ * sun's side and the terminator, an ellipse whose half-width follows the phase.
+ * Lit on the right while waxing as the northern hemisphere sees it, mirrored
+ * south of the equator.
  */
-@Composable
-fun MoonPhase(elongation: Double, southern: Boolean, color: Color, size: Dp) {
-    Canvas(Modifier.size(size)) {
-        val stroke = 1.5f.dp.toPx()
-        val r = this.size.minDimension / 2 - stroke / 2
-        val c = this.center
-        drawCircle(color, r, c, style = Stroke(stroke))
-        val waxing = elongation < 180
-        val side = if (waxing != southern) 1f else -1f
-        // 1 at new moon, where the terminator lies on the lit limb; -1 at full, on the far one.
-        val k = cos(Math.toRadians(elongation)).toFloat()
-        val lit = Path().apply {
-            for (i in 0..MOON_STEPS) {
-                val t = Math.toRadians(-90.0 + 180.0 * i / MOON_STEPS)
-                val x = c.x + side * r * cos(t).toFloat()
-                val y = c.y + r * sin(t).toFloat()
-                if (i == 0) moveTo(x, y) else lineTo(x, y)
-            }
-            for (i in MOON_STEPS downTo 0) {
-                val t = Math.toRadians(-90.0 + 180.0 * i / MOON_STEPS)
-                lineTo(c.x + side * r * k * cos(t).toFloat(), c.y + r * sin(t).toFloat())
-            }
-            close()
+private fun DrawScope.drawMoonPhase(c: Offset, r: Float, elongation: Double, southern: Boolean, color: Color) {
+    val stroke = 1.5f.dp.toPx()
+    val inner = r - stroke / 2
+    drawCircle(color, inner, c, style = Stroke(stroke))
+    val waxing = elongation < 180
+    val side = if (waxing != southern) 1f else -1f
+    // 1 at new moon, where the terminator lies on the lit limb; -1 at full, on the far one.
+    val k = cos(Math.toRadians(elongation)).toFloat()
+    val lit = Path().apply {
+        for (i in 0..MOON_STEPS) {
+            val t = Math.toRadians(-90.0 + 180.0 * i / MOON_STEPS)
+            val x = c.x + side * inner * cos(t).toFloat()
+            val y = c.y + inner * sin(t).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
         }
-        drawPath(lit, color)
+        for (i in MOON_STEPS downTo 0) {
+            val t = Math.toRadians(-90.0 + 180.0 * i / MOON_STEPS)
+            lineTo(c.x + side * inner * k * cos(t).toFloat(), c.y + inner * sin(t).toFloat())
+        }
+        close()
     }
+    drawPath(lit, color)
 }
 
 private const val MOON_STEPS = 24
+
+/** The moon on the arc: as wide as the sun's disc and rays together, near enough. */
+private val MOON_ON_ARC_RADIUS = 8.dp
 
 /** The sun arc's width; the Now screen keeps this much room for it between wind and pressure. */
 val SUN_ARC_WIDTH = 128.dp

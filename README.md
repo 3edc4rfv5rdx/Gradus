@@ -18,8 +18,8 @@ comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
   - today's date and the time at the place on top;
   - wind and pressure beside an arc that shows today's sunrise, sunset and day
     length, with the sun where it stands now;
-  - the moon, worked out on the phone: a ring on the same arc while it is up, and
-    its phase, moonrise and moonset under the arc (can be turned off in Settings);
+  - the moon, worked out on the phone: at night, while it is up, it takes the
+    arc in its phase, with its own rise and set (can be turned off in Settings);
   - the seven days ahead: low and high over a bar on one common scale (blue below
     zero, red above), average humidity, and rain or snow in mm when there is any.
 - **Hourly**: the next 48 hours, under a heading for each day with its sunrise,

@@ -1,7 +1,6 @@
 package xx.gradus
 
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlin.math.asin
@@ -19,13 +18,18 @@ import kotlin.math.tan
 
 /** The moon for the Now screen; times in the place's local time. */
 data class MoonNow(
-    /** Null on a day the moon does not rise, or does not set. */
-    val rise: LocalDateTime?,
-    val set: LocalDateTime?,
     /** Degrees east of the sun, 0 to 360: 0 new, 90 first quarter, 180 full, 270 last quarter. */
     val elongation: Double,
-    /** How far along its way across the sky, 0 at rise and 1 at set; null while below the horizon. */
-    val progress: Float?,
+    /** The pass across the sky it is on now; null while below the horizon. */
+    val pass: MoonPass?,
+)
+
+/** One pass of the moon across the sky: the rise it began with, the set it ends with. */
+data class MoonPass(
+    val rise: LocalDateTime,
+    val set: LocalDateTime,
+    /** How far along, 0 at rise and 1 at set. */
+    val progress: Float,
 )
 
 /** The moon as it is at the forecast's current reading; null without the place's coordinates or offset. */
@@ -36,16 +40,9 @@ fun moonNow(forecast: Forecast): MoonNow? {
     if (lat.isNaN() || lon.isNaN()) return null
     val now = forecast.current.time
     val nowMs = now.toInstant(offset).toEpochMilli()
-    val (rise, set) = moonRiseSet(now.toLocalDate(), offset, lat, lon)
-    return MoonNow(rise, set, moonElongation(nowMs), moonProgress(nowMs, lat, lon))
-}
-
-/** The first moonrise and the first moonset of [date], local to [offset]. */
-fun moonRiseSet(date: LocalDate, offset: ZoneOffset, lat: Double, lon: Double): Pair<LocalDateTime?, LocalDateTime?> {
-    val from = date.atStartOfDay().toInstant(offset).toEpochMilli()
-    val events = horizonCrossings(from, from + DAY_MS, lat, lon)
-    fun local(ms: Long?) = ms?.let { Instant.ofEpochMilli(it).atOffset(offset).toLocalDateTime() }
-    return local(events.firstOrNull { it.rising }?.ms) to local(events.firstOrNull { !it.rising }?.ms)
+    fun local(ms: Long) = Instant.ofEpochMilli(ms).atOffset(offset).toLocalDateTime()
+    val pass = moonPassMs(nowMs, lat, lon)?.let { (r, s) -> MoonPass(local(r), local(s), passProgress(nowMs, r, s)) }
+    return MoonNow(moonElongation(nowMs), pass)
 }
 
 /**
@@ -53,12 +50,19 @@ fun moonRiseSet(date: LocalDate, offset: ZoneOffset, lat: Double, lon: Double): 
  * when either lies further than [PASS_SEARCH_MS] away — near the poles, where
  * the moon can stay up for days.
  */
-fun moonProgress(nowMs: Long, lat: Double, lon: Double): Float? {
+fun moonProgress(nowMs: Long, lat: Double, lon: Double): Float? =
+    moonPassMs(nowMs, lat, lon)?.let { (rise, set) -> passProgress(nowMs, rise, set) }
+
+/** The last rise and the next set around [nowMs], epoch ms; null on the same terms as [moonProgress]. */
+private fun moonPassMs(nowMs: Long, lat: Double, lon: Double): Pair<Long, Long>? {
     if (moonAltitude(nowMs, lat, lon) <= 0) return null
     val rise = horizonCrossings(nowMs - PASS_SEARCH_MS, nowMs, lat, lon).lastOrNull { it.rising }?.ms ?: return null
     val set = horizonCrossings(nowMs, nowMs + PASS_SEARCH_MS, lat, lon).firstOrNull { !it.rising }?.ms ?: return null
-    return ((nowMs - rise).toDouble() / (set - rise)).toFloat().coerceIn(0f, 1f)
+    return rise to set
 }
+
+private fun passProgress(nowMs: Long, rise: Long, set: Long): Float =
+    ((nowMs - rise).toDouble() / (set - rise)).toFloat().coerceIn(0f, 1f)
 
 /** The moon's ecliptic longitude less the sun's, 0 to 360. */
 fun moonElongation(ms: Long): Double {
@@ -169,7 +173,6 @@ private fun moonEcliptic(t: Double): Ecliptic {
 }
 
 private const val J2000 = 2451545.0
-private const val DAY_MS = 24 * 60 * 60 * 1000L
 private const val SAMPLE_MS = 10 * 60 * 1000L
 private const val BISECT_MS = 1000L
 /** Longer than any moon's pass across the sky outside the polar regions. */

@@ -155,9 +155,10 @@ private fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints
 }
 
 /**
- * Wind on the left, today's sun arc in the middle, pressure on the right; the
- * moon, when Settings shows it, on the arc and in a line of its own under it,
- * so wind and pressure stay level with the sunrise and sunset times.
+ * Wind on the left, the sky arc in the middle, pressure on the right, level
+ * with the times under the arc. The arc carries one body and its own times:
+ * the moon's pass at night while it is up and Settings shows it, today's sun
+ * otherwise.
  */
 @Composable
 private fun CurrentDetails(forecast: Forecast) {
@@ -168,29 +169,31 @@ private fun CurrentDetails(forecast: Forecast) {
     val pressureUnit by AppSettings.pressureUnit.collectAsState()
     val showMoon by AppSettings.showMoon.collectAsState()
     val moon = remember(forecast, showMoon) { if (showMoon) moonNow(forecast) else null }
+    // The moon takes the arc only while the sun is down; a day without sun times counts as night.
+    val moonPass = moon?.pass?.takeUnless { today != null && sunIsUp(today, now.time) }
     val value = MaterialTheme.typography.headlineSmall
-    Column(
+    Row(
         Modifier.pullUp(DETAILS_OVERLAP).fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.Bottom,
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            // Bare figures and bare captions, one short line each, level with the sunrise
-            // and sunset times under the arc; the units are the ones picked in Settings.
-            ValueCell(stringResource(R.string.wind), Modifier.weight(1f)) {
-                WindView(now.windDirection, windSpeedText(windUnit, now.windSpeed, now.windGusts), windStyle, value)
-            }
-            // A day without a sunrise and a sunset still keeps the middle, so the sides stay put.
-            Box(Modifier.width(SUN_ARC_WIDTH), contentAlignment = Alignment.Center) {
-                if (today != null) SunArc(today, now.time, moonProgress = moon?.progress)
-            }
-            ValueCell(stringResource(R.string.pressure), Modifier.weight(1f)) {
-                Text(
-                    pressureIn(pressureUnit, now.pressureSeaLevel, now.pressureSurface)?.toString() ?: NO_VALUE,
-                    style = value,
-                )
+        // Bare figures and bare captions, one short line each, level with the times
+        // under the arc; the units are the ones picked in Settings.
+        ValueCell(stringResource(R.string.wind), Modifier.weight(1f)) {
+            WindView(now.windDirection, windSpeedText(windUnit, now.windSpeed, now.windGusts), windStyle, value)
+        }
+        // A day without a sunrise and a sunset still keeps the middle, so the sides stay put.
+        Box(Modifier.width(SUN_ARC_WIDTH), contentAlignment = Alignment.Center) {
+            when {
+                moon != null && moonPass != null -> MoonArc(moonPass, moon.elongation, southern = forecast.latitude < 0)
+                today != null -> SunArc(today, now.time)
             }
         }
-        if (moon != null) MoonLine(moon, southern = forecast.latitude < 0, Modifier.padding(top = 4.dp))
+        ValueCell(stringResource(R.string.pressure), Modifier.weight(1f)) {
+            Text(
+                pressureIn(pressureUnit, now.pressureSeaLevel, now.pressureSurface)?.toString() ?: NO_VALUE,
+                style = value,
+            )
+        }
     }
 }
 

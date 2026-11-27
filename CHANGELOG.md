@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: At night, while the moon is up, it takes the arc with its own rise and set; by day the arc shows only the sun.
 - F: The week list shows the low and high larger, over the range bar.
 - F: The Now screen shows today's full date and the time at the place on top.
 - F: The sun on the launcher icon is a little smaller.

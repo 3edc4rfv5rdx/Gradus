@@ -5,7 +5,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
@@ -26,17 +25,15 @@ class MoonTest {
     private fun ms(local: String) = LocalDateTime.parse(local).toInstant(kyiv).toEpochMilli()
 
     @Test
-    fun setsInTheMorningAndRisesInTheEvening() {
-        val (rise, set) = moonRiseSet(LocalDate.parse("2026-11-26"), kyiv, lat, lon)
-        assertNear("2026-11-26T17:14", rise)
-        assertNear("2026-11-26T10:04", set)
-    }
-
-    @Test
-    fun risesBeforeDawnAndSetsInTheAfternoon() {
-        val (rise, set) = moonRiseSet(LocalDate.parse("2026-12-05"), kyiv, lat, lon)
-        assertNear("2026-12-05T03:59", rise)
-        assertNear("2026-12-05T13:31", set)
+    fun passRunsFromTheEveningRiseToTheMorningSet() {
+        val forecast = parseForecast(
+            """{"utc_offset_seconds": 7200, "latitude": $lat, "longitude": $lon,
+            "current": {"time": "2026-11-27T02:05"}, "hourly": {"time": []}, "daily": {"time": []}}""",
+        )
+        val pass = moonNow(forecast)?.pass
+        assertNotNull(pass)
+        assertNear("2026-11-26T17:14", pass!!.rise)
+        assertNear("2026-11-27T10:57", pass.set)
     }
 
     @Test
