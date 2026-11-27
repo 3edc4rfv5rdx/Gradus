@@ -22,6 +22,7 @@
     <string name="feels_like">По ощущениям</string>
     <string name="wind">Ветер</string>
     <string name="humidity">Влажность</string>
+    <string name="sea_temperature">Море</string>
     <string name="pressure">Давление</string>
     <string name="uv_index">УФ</string>
     <string name="hours_minutes">%1$d ч %2$d мин</string>
@@ -40,6 +41,7 @@
     <string name="setting_accent">Цвет</string>
     <string name="setting_language">Язык</string>
     <string name="setting_moon">Показывать луну</string>
+    <string name="setting_sea">Температура моря</string>
     <string name="setting_update_check">Проверять обновления при запуске</string>
     <string name="theme_system">Системная</string>
     <string name="theme_light">Светлая</string>

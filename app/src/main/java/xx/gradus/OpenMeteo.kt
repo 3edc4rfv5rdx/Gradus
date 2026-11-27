@@ -10,12 +10,13 @@ import java.net.URLEncoder
 import java.util.Locale
 
 /**
- * Open-Meteo: forecast and place search, free and without a key. The data is
+ * Open-Meteo: forecast, sea temperature and place search, free and without a key. The data is
  * CC BY 4.0, credited in the About dialog.
  */
 object OpenMeteo {
     private const val FORECAST = "https://api.open-meteo.com/v1/forecast"
     private const val SEARCH = "https://geocoding-api.open-meteo.com/v1/search"
+    private const val MARINE = "https://marine-api.open-meteo.com/v1/marine"
     private const val TIMEOUT_MS = 15_000
     private const val SEARCH_RESULTS = 10
 
@@ -33,11 +34,18 @@ object OpenMeteo {
             "&current=$CURRENT_FIELDS&hourly=$HOURLY_FIELDS&daily=$DAILY_FIELDS" +
             "&wind_speed_unit=ms&timezone=auto&forecast_days=$FORECAST_DAYS"
 
+    /** The sea's surface now, at the nearest point of the sea grid; null away from the sea. */
+    fun seaUrl(latitude: Double, longitude: Double): String =
+        "$MARINE?latitude=${coord(latitude)}&longitude=${coord(longitude)}" +
+            "&current=sea_surface_temperature&timezone=auto&forecast_days=1"
+
     fun searchUrl(query: String, language: String): String =
         "$SEARCH?name=${URLEncoder.encode(query.trim(), "UTF-8")}" +
             "&count=$SEARCH_RESULTS&language=$language&format=json"
 
     suspend fun forecast(place: Place): String = get(forecastUrl(place.latitude, place.longitude))
+
+    suspend fun sea(place: Place): String = get(seaUrl(place.latitude, place.longitude))
 
     suspend fun search(query: String, language: String): List<Place> =
         parseSearch(get(searchUrl(query, language)))

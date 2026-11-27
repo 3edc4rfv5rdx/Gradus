@@ -37,6 +37,7 @@ object AppSettings {
     private const val KEY_PRESSURE_UNIT = "pressure_unit"
     private const val KEY_TEMP_UNIT = "temp_unit"
     private const val KEY_SHOW_MOON = "show_moon"
+    private const val KEY_SHOW_SEA = "show_sea"
 
     private val _themeMode = MutableStateFlow(ThemeMode.SYSTEM)
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
@@ -72,6 +73,10 @@ object AppSettings {
     private val _showMoon = MutableStateFlow(true)
     val showMoon: StateFlow<Boolean> = _showMoon.asStateFlow()
 
+    /** The sea temperature under the week, where there is a sea to have one. */
+    private val _showSea = MutableStateFlow(true)
+    val showSea: StateFlow<Boolean> = _showSea.asStateFlow()
+
     fun load(context: Context) {
         val prefs = prefs(context)
         _themeMode.value = enumOr(prefs.getString(KEY_THEME, null), ThemeMode.SYSTEM)
@@ -86,6 +91,7 @@ object AppSettings {
         _pressureUnit.value = enumOr(prefs.getString(KEY_PRESSURE_UNIT, null), PressureUnit.MMHG)
         _tempUnit.value = enumOr(prefs.getString(KEY_TEMP_UNIT, null), TempUnit.CELSIUS)
         _showMoon.value = prefs.getBoolean(KEY_SHOW_MOON, true)
+        _showSea.value = prefs.getBoolean(KEY_SHOW_SEA, true)
     }
 
     /** Added at the end; a place already in the list is not added twice. */
@@ -132,6 +138,11 @@ object AppSettings {
     fun setShowMoon(context: Context, show: Boolean) {
         _showMoon.value = show
         prefs(context).edit { putBoolean(KEY_SHOW_MOON, show) }
+    }
+
+    fun setShowSea(context: Context, show: Boolean) {
+        _showSea.value = show
+        prefs(context).edit { putBoolean(KEY_SHOW_SEA, show) }
     }
 
     fun setWindDirection(context: Context, style: WindDirectionStyle) {

@@ -1,5 +1,6 @@
 package xx.gradus.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,8 @@ import java.util.Locale
 /** The weather now, and the days ahead under it. */
 @Composable
 fun NowScreen(viewModel: WeatherViewModel, onRequestLocation: () -> Unit, onPickPlace: () -> Unit) {
+    val state by viewModel.state.collectAsState()
+    val showSea by AppSettings.showSea.collectAsState()
     ForecastFrame(viewModel, onRequestLocation, onPickPlace) { forecast ->
         item { TodayLine(forecast.utcOffset) }
         item { CurrentBlock(forecast) }
@@ -61,6 +64,26 @@ fun NowScreen(viewModel: WeatherViewModel, onRequestLocation: () -> Unit, onPick
             HorizontalDivider()
             DayRow(day, weekMin, weekMax)
         }
+        // Inland the service has no sea, and the band is left out.
+        val sea = state.seaTemp
+        if (showSea && !sea.isNaN()) item { SeaBand(sea) }
+    }
+}
+
+/** The sea at the place now, a band of its own under the week. */
+@Composable
+private fun SeaBand(celsius: Double) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(R.string.sea_temperature), style = MaterialTheme.typography.titleMedium)
+        TempText(celsius, MaterialTheme.typography.headlineSmall)
     }
 }
 

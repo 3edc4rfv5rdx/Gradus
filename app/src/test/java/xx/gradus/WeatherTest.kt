@@ -101,4 +101,10 @@ class WeatherTest {
         assertEquals(listOf(1, 2, 3), listOf(71, 73, 75).map(::amountOf))
         assertEquals(1, amountOf(0))
     }
+
+    @Test
+    fun seaTemperatureNearTheSeaAndNaNInland() {
+        assertEquals(17.0, parseSeaTemp("""{"current": {"time": "2026-11-27T19:30", "sea_surface_temperature": 17.0}}"""), 0.0)
+        assertTrue(parseSeaTemp("""{"current": {"time": "2026-11-27T19:30", "sea_surface_temperature": null}}""").isNaN())
+    }
 }

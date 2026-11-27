@@ -43,7 +43,7 @@ import xx.gradus.supportedLanguages
 /** Which editor is open; only one can be at a time. */
 private enum class Editing { NONE, THEME, ACCENT, LANGUAGE, TEMP_UNIT, WIND_UNIT, WIND_DIRECTION, PRESSURE_UNIT }
 
-/** Temperature, wind and pressure units and how the wind is shown, then theme, accent colour, language, the moon, and the start-up update check. */
+/** Temperature, wind and pressure units and how the wind is shown, then theme, accent colour, language, the moon, the sea, and the start-up update check. */
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -55,6 +55,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val windDirection by AppSettings.windDirection.collectAsState()
     val pressureUnit by AppSettings.pressureUnit.collectAsState()
     val showMoon by AppSettings.showMoon.collectAsState()
+    val showSea by AppSettings.showSea.collectAsState()
 
     val systemLabel = stringResource(R.string.language_system)
     val languages = remember(context, systemLabel) { supportedLanguages(context, systemLabel) }
@@ -122,6 +123,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         )
         HorizontalDivider()
         SwitchRow(stringResource(R.string.setting_moon), showMoon) { AppSettings.setShowMoon(context, it) }
+        HorizontalDivider()
+        SwitchRow(stringResource(R.string.setting_sea), showSea) { AppSettings.setShowSea(context, it) }
         HorizontalDivider()
         SwitchRow(stringResource(R.string.setting_update_check), updateCheck) {
             updateCheck = it

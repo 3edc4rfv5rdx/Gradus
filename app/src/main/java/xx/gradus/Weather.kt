@@ -148,6 +148,12 @@ fun parseForecast(text: String): Forecast {
     return Forecast(current, hours, days, root.num("latitude"), root.num("longitude"), offset)
 }
 
+/**
+ * The sea temperature in a marine response, Celsius; NaN inland, where the
+ * service sends null. Throws [org.json.JSONException] on a malformed response.
+ */
+fun parseSeaTemp(text: String): Double = JSONObject(text).getJSONObject("current").num("sea_surface_temperature")
+
 // org.json's optDouble already turns a null or a missing key into NaN.
 private fun JSONObject.num(key: String): Double = optDouble(key, Double.NaN)
 

@@ -21,7 +21,8 @@ comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
   - the moon, worked out on the phone: at night, while it is up, it takes the
     arc in its phase, with its own rise and set (can be turned off in Settings);
   - the seven days ahead: low and high over a bar on one common scale (blue below
-    zero, red above), average humidity, and rain or snow in mm when there is any.
+    zero, red above), average humidity, and rain or snow in mm when there is any;
+  - the sea temperature under the week, by the sea (can be turned off in Settings).
 - **Hourly**: the next 48 hours, under a heading for each day with its sunrise,
   sunset, day length and UV index. Each hour shows the sky, the temperature, the
   wind, the humidity, and rain or snow in mm.
@@ -51,8 +52,8 @@ Without it, add a city by name instead.
 
 ## Privacy
 
-The app goes online for three things only: the forecast and the city search, both
-from Open-Meteo, and the check of its own GitHub release for a newer version, which
+The app goes online for four things only: the forecast, the sea temperature and
+the city search, all from Open-Meteo, and the check of its own GitHub release for a newer version, which
 can be turned off. The name of the place you are in is looked up by Android's own
 geocoder. Nothing else is sent anywhere, and the app's data is left out of cloud
 backups and device transfers.
