@@ -51,10 +51,11 @@ private val ROW_PADDING = 8.dp
 private val HOUR_WIDTH = 36.dp
 private val ICON_WIDTH = 36.dp
 private val TEMP_WIDTH = 48.dp
-private val HUMIDITY_WIDTH = 48.dp
-// The gap keeps the pill off the humidity figure; it counts into the column's width.
+private val HUMIDITY_WIDTH = 44.dp
+// The gap keeps the pill off the humidity figure; it counts into the column's width,
+// which holds a two-digit amount with its unit: "12,5 мм".
 private val PRECIPITATION_GAP = 8.dp
-private val PRECIPITATION_WIDTH = 64.dp
+private val PRECIPITATION_WIDTH = 80.dp
 private val CAPTION_ICON = 18.dp
 
 /** The next hours, under a heading for each day they fall in. */
