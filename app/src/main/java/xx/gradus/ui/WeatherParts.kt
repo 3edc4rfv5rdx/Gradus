@@ -221,31 +221,37 @@ fun SunArc(day: Day, now: LocalDateTime, modifier: Modifier = Modifier) {
         day.sunrise,
         day.sunset,
         SunArcColor,
-        daylightText(day.daylightSeconds),
         modifier,
+        inside = { Text(daylightText(day.daylightSeconds), style = MaterialTheme.typography.bodyMedium) },
     ) { at -> drawSun(at) }
 }
 
 /**
  * The moon's pass at night, in the sun arc's place: moonrise and moonset under
- * the arc, and the moon in its phase on it where it stands now.
+ * the arc, the moon a plain disc on it where it stands now, and its phase large
+ * inside, where the sun's arc has the day's length.
  */
 @Composable
 fun MoonArc(pass: MoonPass, elongation: Double, southern: Boolean, modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.onSurface
-    val fill = MaterialTheme.colorScheme.surface
-    SkyArc(pass.progress, pass.rise, pass.set, MaterialTheme.colorScheme.onSurfaceVariant, null, modifier) { at ->
-        val r = MOON_ON_ARC_RADIUS.toPx()
-        // The page's colour under the disc, so the arc does not run through its dark part.
-        drawCircle(fill, r, at)
-        drawMoonPhase(at, r, elongation, southern, color)
-    }
+    SkyArc(
+        pass.progress,
+        pass.rise,
+        pass.set,
+        MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier,
+        inside = {
+            Canvas(Modifier.size(MOON_PHASE_SIZE)) {
+                drawMoonPhase(center, size.minDimension / 2, elongation, southern, color)
+            }
+        },
+    ) { at -> drawCircle(color, MOON_ON_ARC_RADIUS.toPx(), at) }
 }
 
 /**
  * An arc from rise to set with both times under it, the way so far drawn in
- * [trail] and [body] drawn where it stands at [progress]; [inside] written
- * under the arc's top. Nothing rides the arc while [progress] is null.
+ * [trail] and [body] drawn where it stands at [progress]; [inside] shown under
+ * the arc's top. Nothing rides the arc while [progress] is null.
  */
 @Composable
 private fun SkyArc(
@@ -253,8 +259,8 @@ private fun SkyArc(
     rise: LocalDateTime?,
     set: LocalDateTime?,
     trail: Color,
-    inside: String?,
     modifier: Modifier,
+    inside: @Composable () -> Unit,
     body: DrawScope.(Offset) -> Unit,
 ) {
     val track = MaterialTheme.colorScheme.outlineVariant
@@ -281,7 +287,7 @@ private fun SkyArc(
                     this.body(Offset(center.x + radius * cos(a).toFloat(), center.y + radius * sin(a).toFloat()))
                 }
             }
-            if (inside != null) Text(inside, style = MaterialTheme.typography.bodyMedium)
+            inside()
         }
         Row(Modifier.width(SUN_ARC_WIDTH), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(rise?.format(HourFormat) ?: NO_VALUE, style = MaterialTheme.typography.bodyLarge)
@@ -339,8 +345,11 @@ private fun DrawScope.drawMoonPhase(c: Offset, r: Float, elongation: Double, sou
 
 private const val MOON_STEPS = 24
 
-/** The moon on the arc: as wide as the sun's disc and rays together, near enough. */
-private val MOON_ON_ARC_RADIUS = 8.dp
+/** The moon on the arc: as large as the sun's disc. */
+private val MOON_ON_ARC_RADIUS = 6.dp
+
+/** The phase inside the moon's arc, as large as fits under it. */
+private val MOON_PHASE_SIZE = 36.dp
 
 /** The sun arc's width; the Now screen keeps this much room for it between wind and pressure. */
 val SUN_ARC_WIDTH = 128.dp
