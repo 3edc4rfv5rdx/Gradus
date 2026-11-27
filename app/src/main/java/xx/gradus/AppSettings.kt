@@ -73,7 +73,7 @@ object AppSettings {
     private val _showMoon = MutableStateFlow(true)
     val showMoon: StateFlow<Boolean> = _showMoon.asStateFlow()
 
-    /** The sea temperature under the week, where there is a sea to have one. */
+    /** The sea temperature above the humidity on the Now screen, where there is a sea to have one. */
     private val _showSea = MutableStateFlow(true)
     val showSea: StateFlow<Boolean> = _showSea.asStateFlow()
 

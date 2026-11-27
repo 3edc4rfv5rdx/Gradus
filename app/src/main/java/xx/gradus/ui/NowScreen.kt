@@ -1,6 +1,5 @@
 package xx.gradus.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,7 +55,8 @@ fun NowScreen(viewModel: WeatherViewModel, onRequestLocation: () -> Unit, onPick
     val showSea by AppSettings.showSea.collectAsState()
     ForecastFrame(viewModel, onRequestLocation, onPickPlace) { forecast ->
         item { TodayLine(forecast.utcOffset) }
-        item { CurrentBlock(forecast) }
+        // NaN, and so no sea cell, inland and when Settings hides it.
+        item { CurrentBlock(forecast, if (showSea) state.seaTemp else Double.NaN) }
         item { CurrentDetails(forecast) }
         val weekMin = forecast.days.minOfOrNull { it.tempMin }?.takeUnless { it.isNaN() } ?: Double.NaN
         val weekMax = forecast.days.maxOfOrNull { it.tempMax }?.takeUnless { it.isNaN() } ?: Double.NaN
@@ -64,26 +64,6 @@ fun NowScreen(viewModel: WeatherViewModel, onRequestLocation: () -> Unit, onPick
             HorizontalDivider()
             DayRow(day, weekMin, weekMax)
         }
-        // Inland the service has no sea, and the band is left out.
-        val sea = state.seaTemp
-        if (showSea && !sea.isNaN()) item { SeaBand(sea) }
-    }
-}
-
-/** The sea at the place now, a band of its own under the week. */
-@Composable
-private fun SeaBand(celsius: Double) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(stringResource(R.string.sea_temperature), style = MaterialTheme.typography.titleMedium)
-        TempText(celsius, MaterialTheme.typography.headlineSmall)
     }
 }
 
@@ -115,7 +95,7 @@ private fun placeNow(offset: ZoneOffset?): LocalDateTime =
     if (offset != null) LocalDateTime.now(offset) else LocalDateTime.now()
 
 @Composable
-private fun CurrentBlock(forecast: Forecast) {
+private fun CurrentBlock(forecast: Forecast, seaTemp: Double) {
     val now = forecast.current
     val tempUnit by AppSettings.tempUnit.collectAsState()
     // Bottom-aligned, with an empty line under humidity the height of the feels-like
@@ -136,12 +116,19 @@ private fun CurrentBlock(forecast: Forecast) {
             )
             Text(formatTemp(now.feelsLike, tempUnit), style = figure)
         }
-        // Humidity sits between the two, small: a figure over its caption.
+        // Humidity sits between the two, small: a figure over its caption; the sea, by
+        // the sea, the same way above it.
         Column(
             Modifier.fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
+            if (!seaTemp.isNaN()) {
+                // Half as large again as the figures around it: the sea is what one looks for here.
+                ValueCell(stringResource(R.string.sea_temperature)) {
+                    TempText(seaTemp, figure.copy(fontSize = figure.fontSize * SEA_FIGURE_SCALE))
+                }
+            }
             ValueCell(stringResource(R.string.humidity)) {
                 Text(percent(now.humidity)?.let { "$it%" } ?: NO_VALUE, style = figure)
             }
@@ -161,6 +148,8 @@ private fun CurrentBlock(forecast: Forecast) {
         }
     }
 }
+
+private const val SEA_FIGURE_SCALE = 1.5f
 
 /**
  * How far the details row slides up under the temperature block. The arc is

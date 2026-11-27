@@ -15,6 +15,8 @@ comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 
 - **Now**:
   - temperature, how it feels, humidity, and the sky in a picture and in words;
+    by the sea, the sea temperature above the humidity (can be turned off in
+    Settings);
   - today's date and the time at the place on top;
   - wind and pressure beside an arc that shows today's sunrise, sunset and day
     length, with the sun where it stands now;
@@ -22,8 +24,7 @@ comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
     arc with its own rise and set, its phase large inside (can be turned off in
     Settings);
   - the seven days ahead: low and high over a bar on one common scale (blue below
-    zero, red above), average humidity, and rain or snow in mm when there is any;
-  - the sea temperature under the week, by the sea (can be turned off in Settings).
+    zero, red above), average humidity, and rain or snow in mm when there is any.
 - **Hourly**: the next 48 hours, under a heading for each day with its sunrise,
   sunset, day length and UV index. Each hour shows the sky, the temperature, the
   wind, the humidity, and rain or snow in mm.
