@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The week list shows the low and high larger, over the range bar.
 - F: The Now screen shows today's full date and the time at the place on top.
 - F: The sun on the launcher icon is a little smaller.
 - E: The hourly list gives rain and snow amounts room for their unit, humidity moved left.

@@ -222,9 +222,14 @@ private fun DayRow(day: Day, weekMin: Double, weekMax: Double) {
             )
         }
         WeatherIcon(day.code, isDay = true, size = 36.dp)
-        TempText(day.tempMin, MaterialTheme.typography.titleMedium, Modifier.width(42.dp), TextAlign.End)
-        TempRangeBar(day.tempMin, day.tempMax, weekMin, weekMax, Modifier.weight(1f))
-        TempText(day.tempMax, MaterialTheme.typography.titleMedium, Modifier.width(42.dp))
+        // The low and the high large over the ends of the bar, which takes the whole width under them.
+        Column(Modifier.weight(1f)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TempText(day.tempMin, MaterialTheme.typography.headlineSmall)
+                TempText(day.tempMax, MaterialTheme.typography.headlineSmall)
+            }
+            TempRangeBar(day.tempMin, day.tempMax, weekMin, weekMax, Modifier.fillMaxWidth().padding(top = 2.dp))
+        }
         Text(
             percent(day.humidityMean)?.let { "$it%" } ?: NO_VALUE,
             Modifier.width(40.dp),
