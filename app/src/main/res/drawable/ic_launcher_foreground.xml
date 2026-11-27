@@ -9,8 +9,8 @@
     <group android:pivotX="54" android:pivotY="54" android:scaleX="0.8" android:scaleY="0.8">
         <group>
             <clip-path android:pathData="M0,0 L108,0 L108,52.50 L0,52.50 Z" />
-            <path android:fillColor="#FFC21A" android:pathData="M33,54 a21,21 0 1,0 42,0 a21,21 0 1,0 -42,0 Z" />
-            <path android:strokeColor="#FFC21A" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M27.37,45.35 L17.86,42.26 M37.54,31.35 L31.66,23.26 M54.00,26.00 L54.00,16.00 M70.46,31.35 L76.34,23.26 M80.63,45.35 L90.14,42.26" />
+            <path android:fillColor="#FFC21A" android:pathData="M35.52,54 a18.48,18.48 0 1,0 36.96,0 a18.48,18.48 0 1,0 -36.96,0 Z" />
+            <path android:strokeColor="#FFC21A" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M30.57,46.39 L22.20,43.67 M39.52,34.07 L34.34,26.95 M54.00,29.36 L54.00,20.56 M68.48,34.07 L73.66,26.95 M77.43,46.39 L85.80,43.67" />
         </group>
         <group>
             <clip-path android:pathData="M0,55.50 L108,55.50 L108,108 L0,108 Z" />
