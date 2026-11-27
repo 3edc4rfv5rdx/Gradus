@@ -15,6 +15,7 @@ comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 
 - **Now**:
   - temperature, how it feels, humidity, and the sky in a picture and in words;
+  - today's date and the time at the place on top;
   - wind and pressure beside an arc that shows today's sunrise, sunset and day
     length, with the sun where it stands now;
   - the moon, worked out on the phone: a ring on the same arc while it is up, and

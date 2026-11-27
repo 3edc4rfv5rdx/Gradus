@@ -17,8 +17,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -39,6 +42,9 @@ import xx.gradus.moonNow
 import xx.gradus.formatTemp
 import xx.gradus.percent
 import xx.gradus.pressureIn
+import kotlinx.coroutines.delay
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -46,6 +52,7 @@ import java.util.Locale
 @Composable
 fun NowScreen(viewModel: WeatherViewModel, onRequestLocation: () -> Unit, onPickPlace: () -> Unit) {
     ForecastFrame(viewModel, onRequestLocation, onPickPlace) { forecast ->
+        item { TodayLine(forecast.utcOffset) }
         item { CurrentBlock(forecast) }
         item { CurrentDetails(forecast) }
         val weekMin = forecast.days.minOfOrNull { it.tempMin }?.takeUnless { it.isNaN() } ?: Double.NaN
@@ -56,6 +63,33 @@ fun NowScreen(viewModel: WeatherViewModel, onRequestLocation: () -> Unit, onPick
         }
     }
 }
+
+/**
+ * Today in full over the weather, as the clock at the place reads it: the
+ * phone's own zone when the forecast did not say the place's. Moves on each
+ * minute; when the forecast was taken stands in the top bar.
+ */
+@Composable
+private fun TodayLine(offset: ZoneOffset?) {
+    var now by remember(offset) { mutableStateOf(placeNow(offset)) }
+    LaunchedEffect(offset) {
+        while (true) {
+            now = placeNow(offset)
+            delay(MINUTE_MS - System.currentTimeMillis() % MINUTE_MS)
+        }
+    }
+    Text(
+        now.format(TodayFormat).replaceFirstChar { it.titlecase(Locale.getDefault()) },
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        style = MaterialTheme.typography.titleMedium,
+        textAlign = TextAlign.Center,
+    )
+}
+
+private const val MINUTE_MS = 60_000L
+
+private fun placeNow(offset: ZoneOffset?): LocalDateTime =
+    if (offset != null) LocalDateTime.now(offset) else LocalDateTime.now()
 
 @Composable
 private fun CurrentBlock(forecast: Forecast) {
@@ -79,13 +113,11 @@ private fun CurrentBlock(forecast: Forecast) {
             )
             Text(formatTemp(now.feelsLike, tempUnit), style = figure)
         }
-        // Humidity sits between the two, small: a figure over its caption; today's
-        // date at the place stands at the top, level with the big temperature.
+        // Humidity sits between the two, small: a figure over its caption.
         Column(
             Modifier.fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(now.time.format(TodayFormat), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.weight(1f))
             ValueCell(stringResource(R.string.humidity)) {
                 Text(percent(now.humidity)?.let { "$it%" } ?: NO_VALUE, style = figure)
@@ -162,8 +194,9 @@ private fun CurrentDetails(forecast: Forecast) {
     }
 }
 
-/** Short, so it fits the narrow middle column: "26 Nov", "26 нояб.". */
-private val TodayFormat: DateTimeFormatter get() = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+/** "Friday, 27 November 2026, 14:35", "пятница, 27 ноября 2026, 14:35". */
+private val TodayFormat: DateTimeFormatter get() =
+    DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy, HH:mm", Locale.getDefault())
 
 private val WeekdayFormat: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
 
