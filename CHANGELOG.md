@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The week's temperature bar is shorter, filled grey, its figures closer together.
 - F: The moon rides the arc as a plain disc, its phase large under the arc.
 - N: The sea temperature under the week, by the sea; can be turned off in Settings.
 - F: At night, while the moon is up, it takes the arc with its own rise and set; by day the arc shows only the sun.

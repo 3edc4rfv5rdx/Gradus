@@ -226,6 +226,9 @@ private val TodayFormat: DateTimeFormatter get() =
 
 private val WeekdayFormat: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
 
+/** The week's low and high with their bar: room for two figures like "−12°" and a gap between. */
+private val TEMP_BLOCK_WIDTH = 112.dp
+
 /** Two letters in every language: "Mo" as narrow as "пн", so the column holds them all. */
 private const val WEEKDAY_LETTERS = 2
 
@@ -248,13 +251,15 @@ private fun DayRow(day: Day, weekMin: Double, weekMax: Double) {
             )
         }
         WeatherIcon(day.code, isDay = true, size = 36.dp)
-        // The low and the high large over the ends of the bar, which takes the whole width under them.
-        Column(Modifier.weight(1f)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TempText(day.tempMin, MaterialTheme.typography.headlineSmall)
-                TempText(day.tempMax, MaterialTheme.typography.headlineSmall)
+        // The low and the high large over the ends of a short bar, the block centred in the room left.
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Column(Modifier.width(TEMP_BLOCK_WIDTH)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TempText(day.tempMin, MaterialTheme.typography.headlineSmall)
+                    TempText(day.tempMax, MaterialTheme.typography.headlineSmall)
+                }
+                TempRangeBar(day.tempMin, day.tempMax, weekMin, weekMax, Modifier.fillMaxWidth().padding(top = 2.dp))
             }
-            TempRangeBar(day.tempMin, day.tempMax, weekMin, weekMax, Modifier.fillMaxWidth().padding(top = 2.dp))
         }
         Text(
             percent(day.humidityMean)?.let { "$it%" } ?: NO_VALUE,

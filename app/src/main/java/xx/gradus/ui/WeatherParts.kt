@@ -362,13 +362,13 @@ private const val SUN_RAYS = 8
 // ---------- Temperature range ----------
 
 /**
- * One day's low to high on the week's common scale: the bar spans the coldest
- * to the warmest of the whole week, and the day's own range is coloured on it,
- * blue below zero and red above, the same two colours as the figures.
+ * One day's low to high on the week's common scale: the bar, filled grey, spans
+ * the coldest to the warmest of the whole week, and the day's own range is
+ * coloured over it, blue below zero and red above, the same two colours as the figures.
  */
 @Composable
 fun TempRangeBar(min: Double, max: Double, weekMin: Double, weekMax: Double, modifier: Modifier = Modifier) {
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val track = MaterialTheme.colorScheme.outlineVariant
     Canvas(modifier.height(8.dp)) {
         val r = CornerRadius(size.height / 2)
         drawRoundRect(track, cornerRadius = r)
