@@ -153,7 +153,7 @@ private fun CurrentBlock(forecast: Forecast, seaTemp: Double) {
 private const val SEA_FIGURE_SCALE = 1.5f
 
 /** The gap between the sea cell and humidity under it. */
-private val SEA_LIFT = 6.dp
+private val SEA_LIFT = 12.dp
 
 /**
  * How far the details row slides up under the temperature block. The arc is
