@@ -163,6 +163,10 @@ private val SEA_LIFT = 12.dp
  */
 private val DETAILS_OVERLAP = 12.dp
 
+/** The wind's and the pressure's shares of the room beside the arc. */
+private const val WIND_WEIGHT = 1.2f
+private const val PRESSURE_WEIGHT = 0.8f
+
 /** Lays the content out [by] higher than it would sit, and takes that much less room. */
 private fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
@@ -187,14 +191,17 @@ private fun CurrentDetails(forecast: Forecast) {
     val moon = remember(forecast, showMoon) { if (showMoon) moonNow(forecast) else null }
     // The moon takes the arc only while the sun is off it; a day without sun times counts as night.
     val moonPass = moon?.pass?.takeUnless { today != null && sunOnArc(today, now.time) }
-    val value = MaterialTheme.typography.headlineSmall
+    // A size down from the week's figures, so wind with gusts, "ПдС 5–14", fits beside the arc.
+    val value = MaterialTheme.typography.titleLarge
     Row(
         Modifier.pullUp(DETAILS_OVERLAP).fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
         // Bare figures and bare captions, one short line each, level with the times
         // under the arc; the units are the ones picked in Settings.
-        ValueCell(stringResource(R.string.wind), Modifier.weight(1f)) {
+        // Wind, with its direction and gusts, gets the wider side; that moves the arc
+        // and the short pressure figure to the right.
+        ValueCell(stringResource(R.string.wind), Modifier.weight(WIND_WEIGHT)) {
             WindView(now.windDirection, windSpeedText(windUnit, now.windSpeed, now.windGusts), windStyle, value)
         }
         // A day without a sunrise and a sunset still keeps the middle, so the sides stay put.
@@ -204,7 +211,7 @@ private fun CurrentDetails(forecast: Forecast) {
                 today != null -> SunArc(today, now.time)
             }
         }
-        ValueCell(stringResource(R.string.pressure), Modifier.weight(1f)) {
+        ValueCell(stringResource(R.string.pressure), Modifier.weight(PRESSURE_WEIGHT)) {
             Text(
                 pressureIn(pressureUnit, now.pressureSeaLevel, now.pressureSurface)?.toString() ?: NO_VALUE,
                 style = value,

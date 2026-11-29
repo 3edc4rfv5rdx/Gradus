@@ -353,7 +353,7 @@ private val MOON_ON_ARC_RADIUS = 6.dp
 private val MOON_PHASE_SIZE = 36.dp
 
 /** The sun arc's width; the Now screen keeps this much room for it between wind and pressure. */
-val SUN_ARC_WIDTH = 128.dp
+val SUN_ARC_WIDTH = 112.dp
 
 private fun LocalDateTime.minuteOfEpoch(): Long =
     ChronoUnit.MINUTES.between(LocalDateTime.of(1970, 1, 1, 0, 0), this)
