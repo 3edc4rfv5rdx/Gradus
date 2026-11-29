@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: The README says updates come from the home server, not GitHub.
 ## v0.3.36 (2026-11-29)
 - I: The README mentions the grey 0 on dry days and the sun before sunrise.
 - F: The day length under the sun arc is written short, as 8h 55m.

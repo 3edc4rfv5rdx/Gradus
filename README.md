@@ -55,8 +55,8 @@ Without it, add a city by name instead.
 ## Privacy
 
 The app goes online for four things only: the forecast, the sea temperature and
-the city search, all from Open-Meteo, and the check of its own GitHub release for a newer version, which
-can be turned off. The name of the place you are in is looked up by Android's own
+the city search, all from Open-Meteo, and the check for a newer version on the
+home server in the local network, which can be turned off. The name of the place you are in is looked up by Android's own
 geocoder. Nothing else is sent anywhere, and the app's data is left out of cloud
 backups and device transfers.
 
