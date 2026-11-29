@@ -269,23 +269,26 @@ private fun SkyArc(
         Box(Modifier.width(SUN_ARC_WIDTH).height(SUN_ARC_WIDTH / 2), contentAlignment = Alignment.BottomCenter) {
             Canvas(Modifier.matchParentSize()) {
                 val stroke = 3.dp.toPx()
-                // Room left around the arc for the rays of the sun riding on it.
-                val radius = size.width / 2 - 13.dp.toPx()
+                // Half an ellipse: its ends over the outer ends of the times under it, its top
+                // low enough to leave room above for the rays of the sun riding on it.
+                val radiusX = size.width / 2 - stroke / 2
+                val radiusY = size.height - 13.dp.toPx()
                 val center = Offset(size.width / 2, size.height)
                 fun arc(color: Color, sweep: Float) = drawArc(
                     color = color,
                     startAngle = 180f,
                     sweepAngle = sweep,
                     useCenter = false,
-                    topLeft = Offset(center.x - radius, center.y - radius),
-                    size = Size(radius * 2, radius * 2),
+                    topLeft = Offset(center.x - radiusX, center.y - radiusY),
+                    size = Size(radiusX * 2, radiusY * 2),
                     style = Stroke(stroke, cap = StrokeCap.Round),
                 )
                 arc(track, 180f)
                 if (progress != null) {
                     arc(trail, 180f * progress)
+                    // Parametric, as drawArc lays an angle out on an ellipse, so the body stays on the line.
                     val a = Math.toRadians(180.0 + 180.0 * progress)
-                    this.body(Offset(center.x + radius * cos(a).toFloat(), center.y + radius * sin(a).toFloat()))
+                    this.body(Offset(center.x + radiusX * cos(a).toFloat(), center.y + radiusY * sin(a).toFloat()))
                 }
             }
             inside()

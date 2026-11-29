@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The sun arc reaches out over the ends of the rise and set times.
 - F: The sun arc is narrower and sits further right, wind and pressure a size smaller, so wind with gusts fits.
 - F: The date on the Now screen gives the weekday short.
 - F: The sea temperature stands higher still above the humidity.
