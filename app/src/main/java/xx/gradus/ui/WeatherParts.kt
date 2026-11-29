@@ -205,8 +205,8 @@ fun WindArrow(fromDegrees: Double, size: Dp) {
 
 // ---------- Sun and moon ----------
 
-/** Whether the sun is up on [day] at [now], the place's local time. */
-fun sunIsUp(day: Day, now: LocalDateTime): Boolean = sunProgressAt(day, now) != null
+/** Whether the sun rides the arc on [day] at [now], the place's local time: from just before sunrise to sunset. */
+fun sunOnArc(day: Day, now: LocalDateTime): Boolean = sunProgressAt(day, now) != null
 
 private fun sunProgressAt(day: Day, now: LocalDateTime): Float? =
     sunProgress(now.minuteOfEpoch(), day.sunrise?.minuteOfEpoch(), day.sunset?.minuteOfEpoch())

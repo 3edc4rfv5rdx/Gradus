@@ -185,8 +185,8 @@ private fun CurrentDetails(forecast: Forecast) {
     val pressureUnit by AppSettings.pressureUnit.collectAsState()
     val showMoon by AppSettings.showMoon.collectAsState()
     val moon = remember(forecast, showMoon) { if (showMoon) moonNow(forecast) else null }
-    // The moon takes the arc only while the sun is down; a day without sun times counts as night.
-    val moonPass = moon?.pass?.takeUnless { today != null && sunIsUp(today, now.time) }
+    // The moon takes the arc only while the sun is off it; a day without sun times counts as night.
+    val moonPass = moon?.pass?.takeUnless { today != null && sunOnArc(today, now.time) }
     val value = MaterialTheme.typography.headlineSmall
     Row(
         Modifier.pullUp(DETAILS_OVERLAP).fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),

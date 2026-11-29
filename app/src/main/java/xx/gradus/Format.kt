@@ -91,12 +91,17 @@ fun hoursMinutes(seconds: Double): Pair<Int, Int>? {
     return minutes / 60 to minutes % 60
 }
 
+/** How long before sunrise the sun already takes the arc, waiting at its start. */
+const val SUN_LEAD_MINUTES = 15
+
 /**
- * How far the sun is along today's arc, 0 at sunrise and 1 at sunset; null
- * before sunrise, after sunset, or on a day without both.
+ * How far the sun is along today's arc, 0 at sunrise and 1 at sunset, and 0 in
+ * the [SUN_LEAD_MINUTES] before sunrise; null earlier, after sunset, or on a
+ * day without both.
  */
 fun sunProgress(nowMinute: Long, sunriseMinute: Long?, sunsetMinute: Long?): Float? {
     if (sunriseMinute == null || sunsetMinute == null || sunsetMinute <= sunriseMinute) return null
-    if (nowMinute < sunriseMinute || nowMinute > sunsetMinute) return null
+    if (nowMinute < sunriseMinute - SUN_LEAD_MINUTES || nowMinute > sunsetMinute) return null
+    if (nowMinute < sunriseMinute) return 0f
     return (nowMinute - sunriseMinute).toFloat() / (sunsetMinute - sunriseMinute)
 }

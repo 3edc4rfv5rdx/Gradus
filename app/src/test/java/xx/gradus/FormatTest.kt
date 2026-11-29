@@ -73,7 +73,9 @@ class FormatTest {
     @Test
     fun sunAlongTheArc() {
         assertEquals(0.5f, sunProgress(150, 100, 200)!!, 0f)
-        assertNull(sunProgress(99, 100, 200))
+        assertEquals(0f, sunProgress(99, 100, 200)!!, 0f)
+        assertEquals(0f, sunProgress(100 - SUN_LEAD_MINUTES.toLong(), 100, 200)!!, 0f)
+        assertNull(sunProgress(99 - SUN_LEAD_MINUTES.toLong(), 100, 200))
         assertNull(sunProgress(201, 100, 200))
         assertNull(sunProgress(150, null, 200))
     }
