@@ -25,7 +25,7 @@
     <string name="sea_temperature">Море</string>
     <string name="pressure">Тиск</string>
     <string name="uv_index">УФ</string>
-    <string name="hours_minutes">%1$d год %2$d хв</string>
+    <string name="hours_minutes">%1$dг %2$dхв</string>
     <string name="unit_ms">м/с</string>
     <string name="unit_kmh">км/год</string>
     <string name="unit_mm">мм</string>

@@ -26,7 +26,7 @@
     <string name="sea_temperature">Sea</string>
     <string name="pressure">Pressure</string>
     <string name="uv_index">UV</string>
-    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="hours_minutes">%1$dh %2$dm</string>
     <string name="unit_ms">m/s</string>
     <string name="unit_kmh">km/h</string>
     <string name="unit_mm">mm</string>
