@@ -125,7 +125,8 @@ private fun CurrentBlock(forecast: Forecast, seaTemp: Double) {
             Spacer(Modifier.weight(1f))
             if (!seaTemp.isNaN()) {
                 // Half as large again as the figures around it: the sea is what one looks for here.
-                ValueCell(stringResource(R.string.sea_temperature)) {
+                // Lifted a little off humidity, so the two read as separate cells.
+                ValueCell(stringResource(R.string.sea_temperature), Modifier.padding(bottom = SEA_LIFT)) {
                     TempText(seaTemp, figure.copy(fontSize = figure.fontSize * SEA_FIGURE_SCALE))
                 }
             }
@@ -150,6 +151,9 @@ private fun CurrentBlock(forecast: Forecast, seaTemp: Double) {
 }
 
 private const val SEA_FIGURE_SCALE = 1.5f
+
+/** The gap between the sea cell and humidity under it. */
+private val SEA_LIFT = 6.dp
 
 /**
  * How far the details row slides up under the temperature block. The arc is
