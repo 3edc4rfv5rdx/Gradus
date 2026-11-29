@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The date on the Now screen gives the weekday short.
 - F: The sea temperature stands higher still above the humidity.
 - F: The sun takes the arc 15 minutes before sunrise.
 - F: A dry day or hour shows a grey 0, centred, in place of the rain amount.

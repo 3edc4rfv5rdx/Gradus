@@ -213,9 +213,9 @@ private fun CurrentDetails(forecast: Forecast) {
     }
 }
 
-/** "Friday, 27 November 2026, 14:35", "пятница, 27 ноября 2026, 14:35". */
+/** "Fri, 27 November 2026, 14:35", "пт, 27 ноября 2026, 14:35". */
 private val TodayFormat: DateTimeFormatter get() =
-    DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy, HH:mm", Locale.getDefault())
+    DateTimeFormatter.ofPattern("EEE, d MMMM yyyy, HH:mm", Locale.getDefault())
 
 private val WeekdayFormat: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
 
