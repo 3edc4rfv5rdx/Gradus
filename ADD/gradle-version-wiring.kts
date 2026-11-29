@@ -4,7 +4,7 @@
 // What the scripts assume, and this provides:
 //   1. versionName / versionCode come out of build_number.txt
 //   2. the release is signed from ~/.my-safe/key.properties (77-MakeMyKey.sh)
-//   3. the release APKs are renamed to <project>-<version>-<abi>.apk
+//   3. the release APK is renamed to <project>-<version>-universal.apk
 
 import java.util.Properties
 
@@ -68,40 +68,20 @@ android {
             signingConfig = signingConfigs.findByName("release")
         }
     }
-
-    // arm64-v8a for the phone, x86_64 for the emulator, universal for anything
-    // else. 19-LinkOut.sh links the first and the last into OUT/.
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "x86_64")
-            isUniversalApk = true
-        }
-    }
 }
 
 // ---------- 3. APK names the scripts can read ----------
 //
-// Gradle writes app-<abi>-<type>.apk, which says nothing about which build it
-// is. Everything downstream — 19-LinkOut.sh, 22-RelUpload.sh, 23-ToUpdate.sh,
-// the .apkx link — reads the version out of the file name instead, and the
-// version ends in the build number, so the rename happens here, once, right
-// after the assemble.
+// The app has no native code, so there are no ABI splits: one APK runs on the phone
+// and on a 32-bit TV box alike. Gradle writes it as app-<type>.apk, and everything
+// downstream reads the version and the ABI out of the file name:
 //
-// One shape for every artifact of every project here:
+//   <project>-<version>-universal.apk         a release
+//   <project>-<version>-universal-debug.apk   a debug build
 //
-//   <project>-<version>-<abi>.apk         a release
-//   <project>-<version>-<abi>-debug.apk   a debug build
-//
-// A release says nothing about its build type: that is what an artifact is
-// unless it says otherwise, and the word in every name only makes the listing
-// harder to read. A debug build does say so, because it is the one that must
-// never be mistaken for the other.
-//
-// The name below must match the one the scripts use.
+// The project name below must match PROJECT in 99-project.conf.
 
-abstract class RenameApks : DefaultTask() {
+abstract class RenameApk : DefaultTask() {
     @get:org.gradle.api.tasks.Input
     abstract val projectName: Property<String>
 
@@ -111,9 +91,6 @@ abstract class RenameApks : DefaultTask() {
     @get:org.gradle.api.tasks.Input
     abstract val buildType: Property<String>
 
-    @get:org.gradle.api.tasks.Input
-    abstract val abis: ListProperty<String>
-
     @get:org.gradle.api.tasks.Internal
     abstract val outputDir: DirectoryProperty
 
@@ -121,47 +98,35 @@ abstract class RenameApks : DefaultTask() {
     fun rename() {
         val outDir = outputDir.get().asFile
         val type = buildType.get()
-        val prefix = "${projectName.get()}-${versionName.get()}"
         val tail = if (type == "release") "" else "-$type"
-
-        fun move(src: File, dst: File) {
-            if (!src.exists()) return
-            if (dst.exists()) dst.delete()
-            src.renameTo(dst)
-        }
-
-        abis.get().forEach { abi ->
-            move(File(outDir, "app-$abi-$type.apk"), File(outDir, "$prefix-$abi$tail.apk"))
-        }
-        // The unsplit output, for a variant the ABI splits do not apply to.
-        move(File(outDir, "app-$type.apk"), File(outDir, "$prefix$tail.apk"))
+        val src = File(outDir, "app-$type.apk")
+        val dst = File(outDir, "${projectName.get()}-${versionName.get()}-universal$tail.apk")
+        if (!src.exists()) return
+        if (dst.exists()) dst.delete()
+        src.renameTo(dst)
     }
 }
 
-val renameReleaseApks by tasks.registering(RenameApks::class) {
+val renameReleaseApk by tasks.registering(RenameApk::class) {
     projectName.set("gradus")
     versionName.set(releaseVersionName)
     buildType.set("release")
-    abis.set(listOf("universal", "arm64-v8a", "x86_64"))
     outputDir.set(layout.buildDirectory.dir("outputs/apk/release"))
 }
 
-// Not a finalizer of assembleDebug, the way the release one is: the debug APK is
-// also what an instrumented test run installs, and that install reads the name
-// out of Gradle's own output metadata. The debug build step asks for this task
-// by name instead, so a test run from the IDE still finds app-<abi>-debug.apk.
-val renameDebugApks by tasks.registering(RenameApks::class) {
+// Not a finalizer of assembleDebug: the debug APK is also what an instrumented test
+// run installs, and that install reads the name out of Gradle's own output metadata.
+val renameDebugApk by tasks.registering(RenameApk::class) {
     dependsOn("assembleDebug")
     projectName.set("gradus")
     versionName.set(releaseVersionName)
     buildType.set("debug")
-    abis.set(listOf("universal", "arm64-v8a", "x86_64"))
     outputDir.set(layout.buildDirectory.dir("outputs/apk/debug"))
 }
 
 tasks.configureEach {
     if (name == "assembleRelease") {
-        finalizedBy(renameReleaseApks)
+        finalizedBy(renameReleaseApk)
     }
 }
 

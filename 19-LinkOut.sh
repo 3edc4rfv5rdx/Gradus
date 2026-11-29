@@ -3,13 +3,11 @@
 # Put the APKs of the newest release build into OUT/ as links under their own
 # names, and sweep everything else out of that folder:
 #
-#   OUT/<project>-<version>-arm64-v8a.apk
 #   OUT/<project>-<version>-universal.apk
 #
 # One place to copy a build from, instead of a path deep inside app/build/.
-# Which ABIs are linked is LINK_ABIS in 99-project.conf. The x86_64 split is left
-# out of it: that one only ever goes to the emulator, which is installed to from
-# 11-EmulRELEASE.sh and never carried anywhere by hand.
+# Which ABIs are linked is LINK_ABIS in 99-project.conf: the universal APK alone,
+# as the build makes no ABI splits — there is no native code to split.
 #
 # The links are hard ones: the entry here is the file itself, so copying it
 # elsewhere copies a build and not a dangling path, and a gradle clean leaves it

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Expose the arm64 release APK under an .apkx name in the project root, so it can
+# Expose the universal release APK under an .apkx name in the project root, so it can
 # be sent over Viber and the like without the messenger mangling an .apk
 # attachment.
 #
@@ -12,8 +12,8 @@ set -e
 cd "$(dirname "$0")" || exit 1
 . ./98-common
 
-apk=$(pick_apk "$OUT_DIR" '*arm64-v8a*.apk') || {
-    echo "ERROR: No arm64 APK in $OUT_DIR. Run ./19-LinkOut.sh first."
+apk=$(pick_apk "$OUT_DIR" '*universal*.apk') || {
+    echo "ERROR: No universal APK in $OUT_DIR. Run ./19-LinkOut.sh first."
     exit 1
 }
 

@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: A release is one universal APK, without ABI splits.
 - F: The sea temperature moves above the humidity on the Now screen, half as large again.
 - F: The week's temperature bar is shorter, filled grey, its figures closer together.
 - F: The moon rides the arc as a plain disc, its phase large under the arc.

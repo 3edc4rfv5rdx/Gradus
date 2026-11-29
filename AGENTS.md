@@ -38,7 +38,7 @@ release rename and once for the debug one. Gradle renames the APKs to
 the ABI, and `19-LinkOut.sh`, `22-RelUpload.sh` and `99-CopyToAPKX.sh` all find
 files by that shape.
 `97-InitProject.sh` sets both; a hand edit to one of them breaks the upload
-with "no arm64 APK for this tag" long after the mistake.
+with "no universal APK for this tag" long after the mistake.
 
 **2. Exit code 3 means "nothing to work on".** No emulator, no phone, no icon
 master. `00-MakeAll.sh` reads it as a skip and carries on; anything else
@@ -76,7 +76,7 @@ firing on every build after the feature — do not "simplify" it away.
 | Change | Touch |
 |---|---|
 | A new project uses the set | `bash 97-InitProject.sh` — never the files by hand |
-| Different ABIs are built | `LINK_ABIS` in the conf **and** `splits`/`RenameReleaseApks` in the wiring |
+| Per-ABI APKs are wanted (native code) | `LINK_ABIS` in the conf **and** a `splits` block and a per-ABI rename in the wiring; by default there is one universal APK |
 | A different emulator, branch, remote | the conf only |
 | The launcher blue | `ICON_BG_COLOR` in the conf **and** `ic_launcher_background` in `res/values/colors.xml` |
 | Something two steps both need | `98-common`, then call it from both |

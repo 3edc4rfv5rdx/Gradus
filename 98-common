@@ -47,7 +47,7 @@ EMULATOR_SERIAL="${EMULATOR_SERIAL:-emulator-5554}"
 INITIAL_BASE_VERSION="${INITIAL_BASE_VERSION:-0.1}"
 # Defaulted rather than left unset: an empty LINK_ABIS would have 19-LinkOut.sh
 # link nothing and then sweep OUT/ clean of the build that was already there.
-LINK_ABIS="${LINK_ABIS:-arm64-v8a}"
+LINK_ABIS="${LINK_ABIS:-universal}"
 ICON_SCRIPT="${ICON_SCRIPT:-tools/make_icon.py}"
 ICON_OUTPUTS="${ICON_OUTPUTS:-ic_launcher_foreground.png}"
 ICON_BG_COLOR="${ICON_BG_COLOR:-#013895}"
