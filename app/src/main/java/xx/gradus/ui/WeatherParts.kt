@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -394,10 +395,24 @@ fun TempRangeBar(min: Double, max: Double, weekMin: Double, weekMax: Double, mod
 /** Rain or snow under this much is not worth a mention. */
 private const val NOTABLE_PRECIPITATION_MM = 0.1
 
-/** "1,3 mm" black on light blue, which reads in either theme; nothing at all when it stays dry. */
+/**
+ * "1,3 mm" black on light blue, which reads in either theme; a plain grey "0"
+ * centred in the column when it stays dry; nothing when the service sent no amount.
+ */
 @Composable
 fun PrecipitationPill(mm: Double) {
-    if (mm.isNaN() || mm < NOTABLE_PRECIPITATION_MM) return
+    if (mm.isNaN()) return
+    if (mm < NOTABLE_PRECIPITATION_MM) {
+        Text(
+            "0",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        )
+        return
+    }
     Text(
         precipitationText(mm),
         style = MaterialTheme.typography.bodyMedium,

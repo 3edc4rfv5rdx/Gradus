@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: A dry day or hour shows a grey 0, centred, in place of the rain amount.
 - F: The sea temperature stands a little higher above the humidity.
 - I: A release is one universal APK, without ABI splits.
 - F: The sea temperature moves above the humidity on the Now screen, half as large again.
