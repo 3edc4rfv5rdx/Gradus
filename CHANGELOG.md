@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: The README mentions the grey 0 on dry days and the sun before sunrise.
 - F: The day length under the sun arc is written short, as 8h 55m.
 - F: The sun arc reaches out over the ends of the rise and set times.
 - F: The sun arc is narrower and sits further right, wind and pressure a size smaller, so wind with gusts fits.

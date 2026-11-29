@@ -19,15 +19,15 @@ comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
     Settings);
   - today's date and the time at the place on top;
   - wind and pressure beside an arc that shows today's sunrise, sunset and day
-    length, with the sun where it stands now;
+    length, with the sun where it stands now, from 15 minutes before sunrise;
   - the moon, worked out on the phone: at night, while it is up, it takes the
     arc with its own rise and set, its phase large inside (can be turned off in
     Settings);
   - the seven days ahead: low and high over a bar on one common scale (blue below
-    zero, red above), average humidity, and rain or snow in mm when there is any.
+    zero, red above), average humidity, and rain or snow in mm, a grey 0 on a dry day.
 - **Hourly**: the next 48 hours, under a heading for each day with its sunrise,
   sunset, day length and UV index. Each hour shows the sky, the temperature, the
-  wind, the humidity, and rain or snow in mm.
+  wind, the humidity, and rain or snow in mm, a grey 0 when it stays dry.
 - **Pictures that read at a glance**: light, moderate and heavy rain or snow are
   drawn as one, two or three drops or flakes.
 - **Places**: tap the place name in the top bar. Pick *My location*, or find a city
