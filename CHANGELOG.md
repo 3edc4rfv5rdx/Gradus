@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+## v0.4.38 (2026-12-02)
 - N: Settings can switch the hourly list to three-hour steps.
 - F: A thin black mark shows zero on the day's temperature bar.
 - F: The day's temperature bar is coloured by the rounded figures: all blue, all red, or split at zero.
