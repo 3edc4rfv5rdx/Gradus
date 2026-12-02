@@ -3,6 +3,8 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: A thin black mark shows zero on the day's temperature bar.
+- F: The day's temperature bar is coloured by the rounded figures: all blue, all red, or split at zero.
 - I: The README says updates come from the home server, not GitHub.
 ## v0.3.36 (2026-11-29)
 - I: The README mentions the grey 0 on dry days and the sun before sunrise.

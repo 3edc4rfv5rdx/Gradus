@@ -365,30 +365,51 @@ private const val SUN_RAYS = 8
 
 // ---------- Temperature range ----------
 
+private val TEMP_BAR_HEIGHT = 8.dp
+private val ZERO_MARK_WIDTH = 2.dp
+private val ZERO_MARK_OVERHANG = 2.dp
+
 /**
  * One day's low to high on the week's common scale: the bar, filled grey, spans
  * the coldest to the warmest of the whole week, and the day's own range is
- * coloured over it, blue below zero and red above, the same two colours as the figures.
+ * coloured over it by the rounded figures: all blue when the high is below zero, all red when the low is above it, split at zero when it spans it; a thin black mark crosses the bar at zero.
  */
 @Composable
 fun TempRangeBar(min: Double, max: Double, weekMin: Double, weekMax: Double, modifier: Modifier = Modifier) {
     val track = MaterialTheme.colorScheme.outlineVariant
-    Canvas(modifier.height(8.dp)) {
-        val r = CornerRadius(size.height / 2)
-        drawRoundRect(track, cornerRadius = r)
+    val neutral = MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(modifier.height(TEMP_BAR_HEIGHT + ZERO_MARK_OVERHANG * 2)) {
+        val overhang = ZERO_MARK_OVERHANG.toPx()
+        val barHeight = TEMP_BAR_HEIGHT.toPx()
+        val r = CornerRadius(barHeight / 2)
+        drawRoundRect(track, topLeft = Offset(0f, overhang), size = Size(size.width, barHeight), cornerRadius = r)
         if (min.isNaN() || max.isNaN() || weekMin.isNaN() || weekMax.isNaN()) return@Canvas
         val span = (weekMax - weekMin).takeIf { it > 0 } ?: 1.0
         val start = ((min - weekMin) / span).toFloat().coerceIn(0f, 1f) * size.width
         val end = ((max - weekMin) / span).toFloat().coerceIn(0f, 1f) * size.width
-        val width = (end - start).coerceAtLeast(size.height)
+        val width = (end - start).coerceAtLeast(barHeight)
         val left = start.coerceAtMost(size.width - width)
         val zero = (((0.0 - weekMin) / span).toFloat().coerceIn(0f, 1f) * size.width).coerceIn(left, left + width)
         val segment = Path().apply {
-            addRoundRect(RoundRect(left, 0f, left + width, size.height, r))
+            addRoundRect(RoundRect(left, overhang, left + width, overhang + barHeight, r))
         }
+        val cold = (roundedTemp(min) ?: 0) < 0
+        val warm = (roundedTemp(max) ?: 0) > 0
         clipPath(segment) {
-            drawRect(ColdText, topLeft = Offset(left, 0f), size = Size(zero - left, size.height))
-            drawRect(WarmText, topLeft = Offset(zero, 0f), size = Size(left + width - zero, size.height))
+            when {
+                cold && warm -> {
+                    drawRect(ColdText, topLeft = Offset(left, overhang), size = Size(zero - left, barHeight))
+                    drawRect(WarmText, topLeft = Offset(zero, overhang), size = Size(left + width - zero, barHeight))
+                }
+                cold -> drawRect(ColdText, topLeft = Offset(left, overhang), size = Size(width, barHeight))
+                warm -> drawRect(WarmText, topLeft = Offset(left, overhang), size = Size(width, barHeight))
+                else -> drawRect(neutral, topLeft = Offset(left, overhang), size = Size(width, barHeight))
+            }
+        }
+        val markWidth = ZERO_MARK_WIDTH.toPx()
+        if (weekMin <= 0.0 && weekMax >= 0.0) {
+            val x = (((0.0 - weekMin) / span).toFloat() * size.width - markWidth / 2).coerceIn(0f, size.width - markWidth)
+            drawRect(Color.Black, topLeft = Offset(x, 0f), size = Size(markWidth, size.height))
         }
     }
 }
