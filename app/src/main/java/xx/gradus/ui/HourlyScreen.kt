@@ -64,9 +64,10 @@ private val CAPTION_ICON = 18.dp
 fun HourlyScreen(viewModel: WeatherViewModel, onRequestLocation: () -> Unit, onPickPlace: () -> Unit) {
     val windUnit by AppSettings.windUnit.collectAsState()
     val windStyle by AppSettings.windDirection.collectAsState()
+    val hourStep by AppSettings.hourStep.collectAsState()
     ForecastFrame(viewModel, onRequestLocation, onPickPlace) { forecast ->
         item { ColumnCaptions(windUnitLabel(windUnit)) }
-        forecast.hoursAhead().groupBy { it.time.toLocalDate() }.forEach { (date, hours) ->
+        forecast.hoursAhead(hourStep).groupBy { it.time.toLocalDate() }.forEach { (date, hours) ->
             stickyHeader(key = "day-${date.toEpochDay()}") { DayHeader(date, forecast.day(date)) }
             items(hours, key = { it.time.toString() }) { hour ->
                 HourRow(hour) {

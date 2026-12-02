@@ -36,6 +36,7 @@ object AppSettings {
     private const val KEY_WIND_DIRECTION = "wind_direction"
     private const val KEY_PRESSURE_UNIT = "pressure_unit"
     private const val KEY_TEMP_UNIT = "temp_unit"
+    private const val KEY_HOUR_STEP = "hour_step"
     private const val KEY_SHOW_MOON = "show_moon"
     private const val KEY_SHOW_SEA = "show_sea"
 
@@ -66,6 +67,10 @@ object AppSettings {
     private val _tempUnit = MutableStateFlow(TempUnit.CELSIUS)
     val tempUnit: StateFlow<TempUnit> = _tempUnit.asStateFlow()
 
+    /** Hours per row of the hourly list. */
+    private val _hourStep = MutableStateFlow(HourStep.ONE)
+    val hourStep: StateFlow<HourStep> = _hourStep.asStateFlow()
+
     private val _pressureUnit = MutableStateFlow(PressureUnit.MMHG)
     val pressureUnit: StateFlow<PressureUnit> = _pressureUnit.asStateFlow()
 
@@ -90,6 +95,7 @@ object AppSettings {
         _windDirection.value = enumOr(prefs.getString(KEY_WIND_DIRECTION, null), WindDirectionStyle.LETTERS)
         _pressureUnit.value = enumOr(prefs.getString(KEY_PRESSURE_UNIT, null), PressureUnit.MMHG)
         _tempUnit.value = enumOr(prefs.getString(KEY_TEMP_UNIT, null), TempUnit.CELSIUS)
+        _hourStep.value = enumOr(prefs.getString(KEY_HOUR_STEP, null), HourStep.ONE)
         _showMoon.value = prefs.getBoolean(KEY_SHOW_MOON, true)
         _showSea.value = prefs.getBoolean(KEY_SHOW_SEA, true)
     }
@@ -133,6 +139,11 @@ object AppSettings {
     fun setPressureUnit(context: Context, unit: PressureUnit) {
         _pressureUnit.value = unit
         prefs(context).edit { putString(KEY_PRESSURE_UNIT, unit.name) }
+    }
+
+    fun setHourStep(context: Context, step: HourStep) {
+        _hourStep.value = step
+        prefs(context).edit { putString(KEY_HOUR_STEP, step.name) }
     }
 
     fun setShowMoon(context: Context, show: Boolean) {

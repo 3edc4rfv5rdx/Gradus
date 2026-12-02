@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import dev.updater.Updater
 import xx.gradus.AppSettings
 import xx.gradus.R
+import xx.gradus.HourStep
 import xx.gradus.PressureUnit
 import xx.gradus.TempUnit
 import xx.gradus.ThemeMode
@@ -41,9 +42,9 @@ import xx.gradus.setLanguageTag
 import xx.gradus.supportedLanguages
 
 /** Which editor is open; only one can be at a time. */
-private enum class Editing { NONE, THEME, ACCENT, LANGUAGE, TEMP_UNIT, WIND_UNIT, WIND_DIRECTION, PRESSURE_UNIT }
+private enum class Editing { NONE, THEME, ACCENT, LANGUAGE, TEMP_UNIT, WIND_UNIT, WIND_DIRECTION, PRESSURE_UNIT, HOUR_STEP }
 
-/** Temperature, wind and pressure units and how the wind is shown, then theme, accent colour, language, the moon, the sea, and the start-up update check. */
+/** Temperature, wind and pressure units, how the wind is shown, the hourly list's step, then theme, accent colour, language, the moon, the sea, and the start-up update check. */
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -54,6 +55,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val windUnit by AppSettings.windUnit.collectAsState()
     val windDirection by AppSettings.windDirection.collectAsState()
     val pressureUnit by AppSettings.pressureUnit.collectAsState()
+    val hourStep by AppSettings.hourStep.collectAsState()
     val showMoon by AppSettings.showMoon.collectAsState()
     val showSea by AppSettings.showSea.collectAsState()
 
@@ -93,6 +95,12 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             label = stringResource(R.string.setting_pressure_unit),
             value = pressureUnitLabel(pressureUnit),
             onClick = { editing = Editing.PRESSURE_UNIT },
+        )
+        HorizontalDivider()
+        SettingRow(
+            label = stringResource(R.string.setting_hour_step),
+            value = stringResource(hourStep.labelRes()),
+            onClick = { editing = Editing.HOUR_STEP },
         )
         HorizontalDivider()
         SettingRow(
@@ -222,6 +230,18 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             },
         )
 
+        Editing.HOUR_STEP -> ChoiceDialog(
+            title = stringResource(R.string.setting_hour_step),
+            options = HourStep.entries,
+            selected = hourStep,
+            label = { stringResource(it.labelRes()) },
+            onDismiss = { editing = Editing.NONE },
+            onPick = {
+                AppSettings.setHourStep(context, it)
+                editing = Editing.NONE
+            },
+        )
+
         Editing.NONE -> Unit
     }
 }
@@ -241,6 +261,11 @@ private fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.theme_system
     ThemeMode.LIGHT -> R.string.theme_light
     ThemeMode.DARK -> R.string.theme_dark
+}
+
+private fun HourStep.labelRes(): Int = when (this) {
+    HourStep.ONE -> R.string.hour_step_1
+    HourStep.THREE -> R.string.hour_step_3
 }
 
 private fun WindDirectionStyle.labelRes(): Int = when (this) {

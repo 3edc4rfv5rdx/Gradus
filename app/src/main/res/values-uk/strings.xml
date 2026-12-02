@@ -34,6 +34,9 @@
     <string name="setting_temp_unit">Температура</string>
     <string name="setting_wind_unit">Швидкість вітру</string>
     <string name="setting_wind_direction">Напрямок вітру</string>
+    <string name="setting_hour_step">Крок погодинного прогнозу</string>
+    <string name="hour_step_1">1 год</string>
+    <string name="hour_step_3">3 год</string>
     <string name="setting_pressure_unit">Тиск</string>
     <string name="wind_style_arrow">Стрілка</string>
     <string name="wind_style_letters">Літери</string>

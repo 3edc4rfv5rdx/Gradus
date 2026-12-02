@@ -27,7 +27,8 @@ comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
     zero, red above), average humidity, and rain or snow in mm, a grey 0 on a dry day.
 - **Hourly**: the next 48 hours, under a heading for each day with its sunrise,
   sunset, day length and UV index. Each hour shows the sky, the temperature, the
-  wind, the humidity, and rain or snow in mm, a grey 0 when it stays dry.
+  wind, the humidity, and rain or snow in mm, a grey 0 when it stays dry. Settings
+  can group it by three hours (0–3–6 …): mean temperature, summed rain, worst sky.
 - **Pictures that read at a glance**: light, moderate and heavy rain or snow are
   drawn as one, two or three drops or flakes.
 - **Places**: tap the place name in the top bar. Pick *My location*, or find a city
@@ -39,6 +40,7 @@ comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 - **Settings**:
   - temperature in °C or °F;
   - wind speed in m/s or km/h, and wind direction as compass letters or an arrow;
+  - the hourly list by 1 or 3 hours;
   - pressure in mmHg (at the place's own height, as local forecasts give it) or
     hPa (reduced to sea level);
   - light/dark theme, accent colour, language (English, Русский, Українська), and

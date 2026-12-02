@@ -32,6 +32,24 @@ fun amountOf(code: Int): Int = when (code) {
     else -> 1
 }
 
+/** How much a code spoils the weather, to pick the one that stands for several hours: thunder over snow over rain over cloud; a code the service left out ranks lowest. */
+fun codeRank(code: Int): Int {
+    val sky = when (skyOf(code)) {
+        Sky.UNKNOWN -> return -1
+        Sky.CLEAR -> 0
+        Sky.MOSTLY_CLEAR -> 1
+        Sky.PARTLY_CLOUDY -> 2
+        Sky.OVERCAST -> 3
+        Sky.FOG -> 4
+        Sky.DRIZZLE -> 5
+        Sky.RAIN -> 6
+        Sky.SLEET -> 7
+        Sky.SNOW -> 8
+        Sky.THUNDER -> 9
+    }
+    return sky * 10 + amountOf(code)
+}
+
 /** The WMO weather code in words, finer than [skyOf]: light and heavy rain differ here. */
 fun describeCode(code: Int): Int = when (code) {
     0 -> R.string.wmo_clear

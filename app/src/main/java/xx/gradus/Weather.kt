@@ -75,7 +75,47 @@ data class Forecast(
         return hours.filter { !it.time.isBefore(from) }.take(count)
     }
 
+    /**
+     * The hourly list at [step]: for one hour the hours as they are, otherwise
+     * the windows of [step] hours from midnight on, from the one the current
+     * reading falls in, as many as cover [HOURS_AHEAD] hours.
+     */
+    fun hoursAhead(step: HourStep): List<Hour> {
+        if (step == HourStep.ONE) return hoursAhead()
+        val from = current.time.truncatedTo(ChronoUnit.HOURS)
+        return hours
+            .groupBy { it.time.toLocalDate() to it.time.hour / step.hours }
+            .values
+            .filter { !it.last().time.isBefore(from) }
+            .take(HOURS_AHEAD / step.hours)
+            .map(::mergeHours)
+    }
+
     fun day(date: LocalDate): Day? = days.firstOrNull { it.date == date }
+}
+
+/**
+ * Several hours as one: the window's start for the time, the mean temperature,
+ * humidity and wind, the sum of the precipitation, the strongest gust, the worst
+ * weather code, the wind direction of the windiest hour, day or night as at the middle.
+ */
+fun mergeHours(window: List<Hour>): Hour {
+    fun mean(of: (Hour) -> Double): Double =
+        window.map(of).filterNot { it.isNaN() }.takeIf { it.isNotEmpty() }?.average() ?: Double.NaN
+    fun sum(of: (Hour) -> Double): Double =
+        window.map(of).filterNot { it.isNaN() }.takeIf { it.isNotEmpty() }?.sum() ?: Double.NaN
+    val windiest = window.filterNot { it.windSpeed.isNaN() }.maxByOrNull { it.windSpeed } ?: window.first()
+    return Hour(
+        time = window.first().time,
+        temp = mean { it.temp },
+        humidity = mean { it.humidity },
+        precipitation = sum { it.precipitation },
+        code = window.maxBy { codeRank(it.code) }.code,
+        windSpeed = mean { it.windSpeed },
+        windDirection = windiest.windDirection,
+        windGusts = window.map { it.windGusts }.filterNot { it.isNaN() }.maxOrNull() ?: Double.NaN,
+        isDay = window[window.size / 2].isDay,
+    )
 }
 
 /** How far the hourly list looks ahead. */

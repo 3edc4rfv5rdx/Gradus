@@ -47,6 +47,9 @@ fun formatTemp(celsius: Double, unit: TempUnit): String {
 
 enum class WindUnit(val perMs: Double) { MS(1.0), KMH(3.6) }
 
+/** How many hours one row of the hourly list covers; the windows start at 0, 3, 6 … o'clock. */
+enum class HourStep(val hours: Int) { ONE(1), THREE(3) }
+
 /**
  * Pressure units, each with the reading it is customarily given as: hPa reduced
  * to sea level, as in synoptic reports, and mmHg at the place's own height, as
