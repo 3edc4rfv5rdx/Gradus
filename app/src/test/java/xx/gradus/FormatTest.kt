@@ -29,6 +29,29 @@ class FormatTest {
     }
 
     @Test
+    fun aFrostScaleStepsByThreeThroughZero() {
+        assertScale(Scale(-6.0, 3.0, 3.0), niceScale(-6.0, 3.0, minStep = 1.0, maxIntervals = 3))
+        assertScale(Scale(-6.0, 3.0, 3.0), niceScale(-5.2, 2.8, minStep = 1.0, maxIntervals = 4))
+    }
+
+    @Test
+    fun aScaleIsNoFinerThanItsMinimumStep() {
+        assertScale(Scale(0.0, 0.1, 0.1), niceScale(0.0, 0.1, minStep = 0.1, maxIntervals = 3))
+        assertScale(Scale(0.0, 0.3, 0.1), niceScale(0.0, 0.3, minStep = 0.1, maxIntervals = 3))
+    }
+
+    @Test
+    fun aFlatScaleIsWidenedByAStepEachWay() {
+        assertScale(Scale(95.0, 105.0, 5.0), niceScale(100.0, 100.0, minStep = 5.0, maxIntervals = 3))
+    }
+
+    private fun assertScale(expected: Scale, actual: Scale) {
+        assertEquals(expected.bottom, actual.bottom, 1e-9)
+        assertEquals(expected.top, actual.top, 1e-9)
+        assertEquals(expected.step, actual.step, 1e-9)
+    }
+
+    @Test
     fun staleness() {
         val t = 1_000_000_000L
         assertTrue(isStale(0L, t))

@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -46,13 +47,12 @@ import xx.gradus.AppSettings
 import xx.gradus.Day
 import xx.gradus.Forecast
 import xx.gradus.Hour
-import xx.gradus.NO_VALUE
-import xx.gradus.PressureUnit
 import xx.gradus.R
-import xx.gradus.formatTemp
-import xx.gradus.percent
-import xx.gradus.pressureIn
-import xx.gradus.windIn
+import xx.gradus.Scale
+import xx.gradus.formatDegrees
+import xx.gradus.niceScale
+import xx.gradus.pressureValue
+import xx.gradus.tempIn
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -62,13 +62,13 @@ import kotlin.math.roundToInt
 private enum class Mark {
     LINE,
     DASHED,
-    /** A line coloured as the figures are, warm above zero and cold below; the chart marks zero. */
+    /** A line warm above zero and cold below, as the chart's zero band says; the chart marks zero. */
     TEMPERATURE,
     /** A bar per hour standing on zero. */
     BARS,
 }
 
-/** One series of a chart: the hour of the day against the value, NaN where the service left a gap. */
+/** One series of a chart: the hour of the day against the value in the unit shown, NaN where the service left a gap. */
 private class Series(val points: List<Pair<Float, Double>>, val color: Color, val mark: Mark = Mark.LINE)
 
 /** Celsius either side of zero where the line is drawn in the plain colour: narrower than the figures' rounding, so the line turns warm or cold sooner. */
@@ -81,6 +81,12 @@ private const val LAST_HOUR = 23f
 private val AXIS_HOURS = (0..23 step 3).toList()
 
 private val CHART_HEIGHT = 96.dp
+
+/** The temperature chart is taller: it carries two lines and spans the widest range. */
+private val TEMP_CHART_HEIGHT = 128.dp
+
+/** The room one scale figure needs: a chart has as many steps as fit. */
+private val TICK_PITCH = 28.dp
 private val LABEL_WIDTH = 64.dp
 private val LINE_WIDTH = 3.dp
 private val GRID_WIDTH = 1.dp
@@ -133,11 +139,6 @@ fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
     val nowAt = if (now.toLocalDate() == day.date) hourOfDay(now) else null
     fun series(of: (Hour) -> Double) = hours.map { hourOfDay(it.time) to of(it) }
     val line = bright(MaterialTheme.colorScheme.primary)
-    // Each unit with the reading it is customarily given as, as on the main screen.
-    val pressureOf: (Hour) -> Double = when (pressureUnit) {
-        PressureUnit.HPA -> { h -> h.pressureSeaLevel }
-        PressureUnit.MMHG -> { h -> h.pressureSurface }
-    }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -159,38 +160,44 @@ fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
                     "${stringResource(R.string.temperature_and_feels)}, ${tempUnitLabel(tempUnit)}",
                     // Feels-like dashed in the text colour, under the temperature's own line.
                     listOf(
-                        Series(series { it.feelsLike }, MaterialTheme.colorScheme.onSurface, Mark.DASHED),
-                        Series(series { it.temp }, line, Mark.TEMPERATURE),
+                        Series(series { tempIn(tempUnit, it.feelsLike) }, MaterialTheme.colorScheme.onSurface, Mark.DASHED),
+                        Series(series { tempIn(tempUnit, it.temp) }, line, Mark.TEMPERATURE),
                     ),
                     nowAt,
-                ) { formatTemp(it, tempUnit) }
+                    minStep = 1.0,
+                    height = TEMP_CHART_HEIGHT,
+                    zeroBand = tempIn(tempUnit, -ZERO_BAND)..tempIn(tempUnit, ZERO_BAND),
+                ) { formatDegrees(it, tempUnit) }
                 if (hours.any { it.precipitation > 0 }) {
                     Chart(
                         "${stringResource(R.string.precipitation)}, ${stringResource(R.string.unit_mm)}",
                         listOf(Series(series { it.precipitation }, bright(RainText), Mark.BARS)),
                         nowAt,
+                        minStep = 0.1,
                     ) { String.format(Locale.getDefault(), "%.1f", it) }
                 }
                 // The gusts dashed and paler, under the wind's own line.
                 Chart(
                     "${stringResource(R.string.wind_and_gusts)}, ${windUnitLabel(windUnit)}",
                     listOf(
-                        Series(series { it.windGusts }, line.copy(alpha = GUSTS_ALPHA), Mark.DASHED),
-                        Series(series { it.windSpeed }, line),
+                        Series(series { it.windGusts * windUnit.perMs }, line.copy(alpha = GUSTS_ALPHA), Mark.DASHED),
+                        Series(series { it.windSpeed * windUnit.perMs }, line),
                     ),
                     nowAt,
-                ) { windIn(windUnit, it)?.toString() ?: NO_VALUE }
+                    minStep = 1.0,
+                ) { "${it.roundToInt()}" }
                 Chart(
                     "${stringResource(R.string.humidity)}, %",
                     listOf(Series(series { it.humidity }, line)),
                     nowAt,
-                ) { percent(it)?.let { p -> "$p%" } ?: NO_VALUE }
-                // The series is already the reading the unit wants, so it goes in as both.
+                    minStep = 5.0,
+                ) { "${it.roundToInt()}%" }
                 Chart(
                     "${stringResource(R.string.pressure)}, ${pressureUnitLabel(pressureUnit)}",
-                    listOf(Series(series(pressureOf), line)),
+                    listOf(Series(series { pressureValue(pressureUnit, it.pressureSeaLevel, it.pressureSurface) }, line)),
                     nowAt,
-                ) { pressureIn(pressureUnit, it, it)?.toString() ?: NO_VALUE }
+                    minStep = 1.0,
+                ) { "${it.roundToInt()}" }
             }
         }
     }
@@ -201,18 +208,36 @@ private val DayTitleFormat: DateTimeFormatter get() = DateTimeFormatter.ofPatter
 
 private fun hourOfDay(time: LocalDateTime): Float = time.hour + time.minute / 60f
 
+/** Where [v] falls on a chart [h] high, inset by the line's width so the ends are not cut in half. */
+private fun scaleY(v: Double, scale: Scale, h: Float, inset: Float): Float =
+    (inset + (1 - (v - scale.bottom) / (scale.top - scale.bottom)) * (h - 2 * inset)).toFloat()
+
 /**
- * A caption, the chart with its extremes beside it, the hours under it. A
- * temperature chart marks zero when the day crosses it; any other marks the
- * middle between the extremes and writes its value beside it, unless it reads as one of them. Bars count from zero.
+ * A caption, the chart on a scale of round steps with each step's figure beside
+ * it, the hours under it. With a [zeroBand], in the unit shown, a TEMPERATURE
+ * line is plain inside it and warm or cold outside, and its middle, zero, is
+ * marked bolder than the steps. Bars count from zero.
  */
 @Composable
-private fun Chart(caption: String, series: List<Series>, nowAt: Float?, label: (Double) -> String) {
+private fun Chart(
+    caption: String,
+    series: List<Series>,
+    nowAt: Float?,
+    minStep: Double,
+    height: Dp = CHART_HEIGHT,
+    zeroBand: ClosedFloatingPointRange<Double>? = null,
+    label: (Double) -> String,
+) {
     val values = series.flatMap { s -> s.points.map { it.second } }.filterNot { it.isNaN() }
     val bars = series.any { it.mark == Mark.BARS }
     val lo = values.minOrNull()?.let { if (bars) minOf(it, 0.0) else it }
     val hi = values.maxOrNull()
-    val byZero = series.any { it.mark == Mark.TEMPERATURE }
+    val scale = if (lo != null && hi != null) {
+        niceScale(lo, hi, minStep, maxIntervals = (height / TICK_PITCH).toInt().coerceAtLeast(1))
+    } else {
+        null
+    }
+    val ticks = scale?.ticks.orEmpty()
     // The text colour, faded: a theme's outline tones all but vanish on its background.
     val grid = MaterialTheme.colorScheme.onSurface.copy(alpha = GRID_ALPHA)
     val nowColor = MaterialTheme.colorScheme.onSurface
@@ -222,43 +247,41 @@ private fun Chart(caption: String, series: List<Series>, nowAt: Float?, label: (
     val figures = MaterialTheme.typography.bodyLarge
     Column {
         Text(caption, style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.padding(top = 4.dp).height(CHART_HEIGHT)) {
-            Column(Modifier.width(LABEL_WIDTH).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-                Text(hi?.let(label) ?: NO_VALUE, style = figures)
-                // Left blank where it would only repeat an extreme, as 0.1 over 0.0 does.
-                if (!byZero) {
-                    val middle = if (lo != null && hi != null) {
-                        label((lo + hi) / 2).takeUnless { it == label(lo) || it == label(hi) }
-                    } else {
-                        null
+        Row(Modifier.padding(top = 4.dp).height(height)) {
+            // Each step's figure centred on its line, kept inside the chart's height.
+            Layout(
+                content = { for (t in ticks) Text(label(t), style = figures) },
+                modifier = Modifier.width(LABEL_WIDTH).fillMaxHeight(),
+            ) { measurables, constraints ->
+                val placeables = measurables.map { it.measure(Constraints()) }
+                val h = constraints.maxHeight
+                layout(constraints.maxWidth, h) {
+                    if (scale != null) {
+                        placeables.forEachIndexed { i, p ->
+                            val y = scaleY(ticks[i], scale, h.toFloat(), LINE_WIDTH.toPx()) - p.height / 2f
+                            p.place(0, y.roundToInt().coerceIn(0, (h - p.height).coerceAtLeast(0)))
+                        }
                     }
-                    Text(middle.orEmpty(), style = figures)
                 }
-                Text(lo?.let(label) ?: NO_VALUE, style = figures)
             }
             Canvas(Modifier.weight(1f).fillMaxHeight()) {
                 val w = size.width
                 val h = size.height
                 val gridPx = GRID_WIDTH.toPx()
+                val inset = LINE_WIDTH.toPx()
                 for (hour in AXIS_HOURS) {
                     val x = hour / LAST_HOUR * w
                     drawLine(grid, Offset(x, 0f), Offset(x, h), gridPx)
                 }
-                drawLine(grid, Offset(0f, 0f), Offset(w, 0f), gridPx)
-                drawLine(grid, Offset(0f, h), Offset(w, h), gridPx)
-                if (lo != null && hi != null) {
-                    // A flat day draws its line through the middle.
-                    val span = if (hi > lo) hi - lo else 1.0
-                    val base = if (hi > lo) lo else lo - span / 2
-                    // Inset by the line's width, so the highest and lowest points are not cut in half.
-                    val inset = LINE_WIDTH.toPx()
-                    fun y(v: Double) = (inset + (1 - (v - base) / span) * (h - 2 * inset)).toFloat()
-                    if (!byZero) {
-                        val mid = y((lo + hi) / 2)
-                        drawLine(grid, Offset(0f, mid), Offset(w, mid), gridPx)
-                    } else if (lo <= 0 && hi >= 0) {
-                        val zero = y(0.0)
-                        drawLine(zeroColor, Offset(0f, zero), Offset(w, zero), ZERO_WIDTH.toPx())
+                if (scale == null) {
+                    drawLine(grid, Offset(0f, 0f), Offset(w, 0f), gridPx)
+                    drawLine(grid, Offset(0f, h), Offset(w, h), gridPx)
+                } else {
+                    fun y(v: Double) = scaleY(v, scale, h, inset)
+                    for (t in ticks) drawLine(grid, Offset(0f, y(t)), Offset(w, y(t)), gridPx)
+                    val zero = zeroBand?.let { (it.start + it.endInclusive) / 2 }
+                    if (zero != null && zero >= scale.bottom && zero <= scale.top) {
+                        drawLine(zeroColor, Offset(0f, y(zero)), Offset(w, y(zero)), ZERO_WIDTH.toPx())
                     }
                     for (s in series) {
                         if (s.mark == Mark.BARS) {
@@ -289,10 +312,10 @@ private fun Chart(caption: String, series: List<Series>, nowAt: Float?, label: (
                             null
                         }
                         val stroke = Stroke(inset, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect)
-                        if (s.mark == Mark.TEMPERATURE) {
-                            // Hard stops: warm down to +0.3°, plain to −0.3°, cold below.
-                            val warmEnd = (y(ZERO_BAND) / h).coerceIn(0f, 1f)
-                            val coldStart = (y(-ZERO_BAND) / h).coerceIn(0f, 1f)
+                        if (s.mark == Mark.TEMPERATURE && zeroBand != null) {
+                            // Hard stops: warm down to the band, plain through it, cold below.
+                            val warmEnd = (y(zeroBand.endInclusive) / h).coerceIn(0f, 1f)
+                            val coldStart = (y(zeroBand.start) / h).coerceIn(0f, 1f)
                             val brush = Brush.verticalGradient(
                                 0f to warm, warmEnd to warm,
                                 warmEnd to zeroColor, coldStart to zeroColor,

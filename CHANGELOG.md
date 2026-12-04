@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The day charts stand on a scale of round steps with a figure at each, the temperature chart taller.
 - F: The day's temperature chart shows feels-like as a dashed line.
 ## v0.4.45 (2026-12-04)
 - N: Tapping a day opens its hours as charts: temperature, precipitation, wind with gusts, humidity, pressure.
