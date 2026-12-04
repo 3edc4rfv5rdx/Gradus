@@ -164,8 +164,8 @@ private val SEA_LIFT = 12.dp
 private val DETAILS_OVERLAP = 12.dp
 
 /** The wind's and the pressure's shares of the room beside the arc. */
-private const val WIND_WEIGHT = 1.2f
-private const val PRESSURE_WEIGHT = 0.8f
+private const val WIND_WEIGHT = 1.1f
+private const val PRESSURE_WEIGHT = 0.9f
 
 /** Lays the content out [by] higher than it would sit, and takes that much less room. */
 private fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints ->
@@ -199,9 +199,9 @@ private fun CurrentDetails(forecast: Forecast) {
     ) {
         // Bare figures and bare captions, one short line each, level with the times
         // under the arc; the units are the ones picked in Settings.
-        // Wind, with its direction and gusts, gets the wider side; that moves the arc
-        // and the short pressure figure to the right.
-        ValueCell(stringResource(R.string.wind), Modifier.weight(WIND_WEIGHT)) {
+        // Wind, with its direction and gusts, gets the wider side and keeps to its
+        // left edge; that moves the arc and the short pressure figure a little right.
+        ValueCell(stringResource(R.string.wind), Modifier.weight(WIND_WEIGHT), Alignment.Start) {
             WindView(now.windDirection, windSpeedText(windUnit, now.windSpeed, now.windGusts), windStyle, value)
         }
         // A day without a sunrise and a sunset still keeps the middle, so the sides stay put.

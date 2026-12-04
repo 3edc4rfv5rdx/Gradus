@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -451,10 +452,21 @@ fun PrecipitationPill(mm: Double) {
 
 // ---------- Layout ----------
 
-/** A value over its caption, as the cells under the big temperature are laid out. */
+/**
+ * A value over its caption, as the cells under the big temperature are laid out:
+ * the caption centred under the value, the pair placed in the cell by [alignment].
+ */
 @Composable
-fun ValueCell(caption: String, modifier: Modifier = Modifier, value: @Composable () -> Unit) {
-    Column(modifier.padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+fun ValueCell(
+    caption: String,
+    modifier: Modifier = Modifier,
+    alignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+    value: @Composable () -> Unit,
+) {
+    Column(
+        modifier.padding(horizontal = 4.dp).wrapContentWidth(alignment),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         value()
         Text(
             caption,
