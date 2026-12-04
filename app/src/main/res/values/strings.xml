@@ -23,7 +23,7 @@
     <string name="updated">Updated</string>
     <string name="feels_like">Feels like</string>
     <string name="wind">Wind</string>
-    <string name="temperature_and_feels">Temperature and feels like</string>
+    <string name="temperature">Temperature</string>
     <string name="precipitation">Precipitation</string>
     <string name="wind_and_gusts">Wind and gusts</string>
     <string name="humidity">Humidity</string>

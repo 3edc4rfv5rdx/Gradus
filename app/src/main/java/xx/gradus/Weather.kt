@@ -34,8 +34,6 @@ data class Current(
 data class Hour(
     val time: LocalDateTime,
     val temp: Double,
-    /** NaN in a forecast cached before the hours carried it. */
-    val feelsLike: Double,
     val humidity: Double,
     /** Rain and snow together over the hour, mm. */
     val precipitation: Double,
@@ -47,6 +45,8 @@ data class Hour(
     /** As in [Current]; NaN in a forecast cached before the hours carried pressure. */
     val pressureSeaLevel: Double,
     val pressureSurface: Double,
+    /** NaN in a forecast cached before the hours carried it. */
+    val uvIndex: Double,
 )
 
 data class Day(
@@ -104,7 +104,7 @@ data class Forecast(
 
 /**
  * Several hours as one: the window's start for the time, the mean temperature,
- * feels-like temperature, humidity, wind and pressure, the sum of the precipitation, the strongest gust, the worst
+ * humidity, wind and pressure, the sum of the precipitation, the strongest gust and UV, the worst
  * weather code, the wind direction of the windiest hour, day or night as at the middle.
  */
 fun mergeHours(window: List<Hour>): Hour {
@@ -116,7 +116,6 @@ fun mergeHours(window: List<Hour>): Hour {
     return Hour(
         time = window.first().time,
         temp = mean { it.temp },
-        feelsLike = mean { it.feelsLike },
         humidity = mean { it.humidity },
         precipitation = sum { it.precipitation },
         code = window.maxBy { codeRank(it.code) }.code,
@@ -126,6 +125,7 @@ fun mergeHours(window: List<Hour>): Hour {
         isDay = window[window.size / 2].isDay,
         pressureSeaLevel = mean { it.pressureSeaLevel },
         pressureSurface = mean { it.pressureSurface },
+        uvIndex = window.map { it.uvIndex }.filterNot { it.isNaN() }.maxOrNull() ?: Double.NaN,
     )
 }
 
@@ -164,7 +164,6 @@ fun parseForecast(text: String): Forecast {
         Hour(
             time = LocalDateTime.parse(hourTimes.getString(i)),
             temp = h.numAt("temperature_2m", i),
-            feelsLike = h.numAt("apparent_temperature", i),
             humidity = h.numAt("relative_humidity_2m", i),
             precipitation = h.numAt("precipitation", i),
             code = h.codeAt("weather_code", i),
@@ -174,6 +173,7 @@ fun parseForecast(text: String): Forecast {
             isDay = h.optJSONArray("is_day")?.optInt(i, 1) != 0,
             pressureSeaLevel = h.numAt("pressure_msl", i),
             pressureSurface = h.numAt("surface_pressure", i),
+            uvIndex = h.numAt("uv_index", i),
         )
     }
 

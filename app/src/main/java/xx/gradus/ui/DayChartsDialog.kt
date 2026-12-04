@@ -82,13 +82,23 @@ private val AXIS_HOURS = (0..23 step 3).toList()
 
 private val CHART_HEIGHT = 96.dp
 
-/** The temperature chart is taller: it carries two lines and spans the widest range. */
+/** The temperature chart is taller: it is the one looked at first. */
 private val TEMP_CHART_HEIGHT = 128.dp
 
-/** The room one scale figure needs: a chart has as many steps as fit. */
-private val TICK_PITCH = 28.dp
+/** The room one scale figure needs: a chart has as many steps as fit between its insets. */
+private val TICK_PITCH = 24.dp
 private val LABEL_WIDTH = 64.dp
+
+/** Between a scale figure and the chart's edge. */
+private val LABEL_GAP = 6.dp
 private val LINE_WIDTH = 3.dp
+
+/**
+ * How far the top and bottom steps stand in from the chart's edges: half a
+ * figure's height, so every figure centres on its line and none is pushed in
+ * off it, and the figures stand evenly spaced.
+ */
+private val SCALE_INSET = 12.dp
 private val GRID_WIDTH = 1.dp
 private const val GRID_ALPHA = 0.45f
 private val NOW_WIDTH = 2.dp
@@ -125,8 +135,8 @@ private fun bright(color: Color): Color {
 private const val BAR_SHARE = 0.6f
 
 /**
- * One day hour by hour: temperature with its feels-like, the precipitation if any falls, wind with
- * its gusts, humidity and pressure, each a small chart over the same hours, in
+ * One day hour by hour: temperature, the precipitation if any falls, wind with
+ * its gusts, humidity, pressure and the UV index, each a small chart over the same hours, in
  * the units picked in Settings. On today a line marks the current reading's time.
  */
 @Composable
@@ -157,12 +167,8 @@ fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
                     )
                 }
                 Chart(
-                    "${stringResource(R.string.temperature_and_feels)}, ${tempUnitLabel(tempUnit)}",
-                    // Feels-like dashed in the text colour, under the temperature's own line.
-                    listOf(
-                        Series(series { tempIn(tempUnit, it.feelsLike) }, MaterialTheme.colorScheme.onSurface, Mark.DASHED),
-                        Series(series { tempIn(tempUnit, it.temp) }, line, Mark.TEMPERATURE),
-                    ),
+                    "${stringResource(R.string.temperature)}, ${tempUnitLabel(tempUnit)}",
+                    listOf(Series(series { tempIn(tempUnit, it.temp) }, line, Mark.TEMPERATURE)),
                     nowAt,
                     minStep = 1.0,
                     height = TEMP_CHART_HEIGHT,
@@ -191,10 +197,16 @@ fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
                     listOf(Series(series { it.humidity }, line)),
                     nowAt,
                     minStep = 5.0,
-                ) { "${it.roundToInt()}%" }
+                ) { "${it.roundToInt()}" }
                 Chart(
                     "${stringResource(R.string.pressure)}, ${pressureUnitLabel(pressureUnit)}",
                     listOf(Series(series { pressureValue(pressureUnit, it.pressureSeaLevel, it.pressureSurface) }, line)),
+                    nowAt,
+                    minStep = 1.0,
+                ) { "${it.roundToInt()}" }
+                Chart(
+                    stringResource(R.string.uv_index),
+                    listOf(Series(series { it.uvIndex }, line)),
                     nowAt,
                     minStep = 1.0,
                 ) { "${it.roundToInt()}" }
@@ -208,7 +220,7 @@ private val DayTitleFormat: DateTimeFormatter get() = DateTimeFormatter.ofPatter
 
 private fun hourOfDay(time: LocalDateTime): Float = time.hour + time.minute / 60f
 
-/** Where [v] falls on a chart [h] high, inset by the line's width so the ends are not cut in half. */
+/** Where [v] falls on a chart [h] high, the ends [inset] from its edges. */
 private fun scaleY(v: Double, scale: Scale, h: Float, inset: Float): Float =
     (inset + (1 - (v - scale.bottom) / (scale.top - scale.bottom)) * (h - 2 * inset)).toFloat()
 
@@ -233,7 +245,7 @@ private fun Chart(
     val lo = values.minOrNull()?.let { if (bars) minOf(it, 0.0) else it }
     val hi = values.maxOrNull()
     val scale = if (lo != null && hi != null) {
-        niceScale(lo, hi, minStep, maxIntervals = (height / TICK_PITCH).toInt().coerceAtLeast(1))
+        niceScale(lo, hi, minStep, maxIntervals = ((height - SCALE_INSET * 2) / TICK_PITCH).toInt().coerceAtLeast(1))
     } else {
         null
     }
@@ -248,7 +260,7 @@ private fun Chart(
     Column {
         Text(caption, style = MaterialTheme.typography.titleMedium)
         Row(Modifier.padding(top = 4.dp).height(height)) {
-            // Each step's figure centred on its line, kept inside the chart's height.
+            // Each step's figure centred on its line, right-aligned against the chart.
             Layout(
                 content = { for (t in ticks) Text(label(t), style = figures) },
                 modifier = Modifier.width(LABEL_WIDTH).fillMaxHeight(),
@@ -258,8 +270,8 @@ private fun Chart(
                 layout(constraints.maxWidth, h) {
                     if (scale != null) {
                         placeables.forEachIndexed { i, p ->
-                            val y = scaleY(ticks[i], scale, h.toFloat(), LINE_WIDTH.toPx()) - p.height / 2f
-                            p.place(0, y.roundToInt().coerceIn(0, (h - p.height).coerceAtLeast(0)))
+                            val y = scaleY(ticks[i], scale, h.toFloat(), SCALE_INSET.toPx()) - p.height / 2f
+                            p.place(constraints.maxWidth - p.width - LABEL_GAP.roundToPx(), y.roundToInt())
                         }
                     }
                 }
@@ -268,7 +280,7 @@ private fun Chart(
                 val w = size.width
                 val h = size.height
                 val gridPx = GRID_WIDTH.toPx()
-                val inset = LINE_WIDTH.toPx()
+                val inset = SCALE_INSET.toPx()
                 for (hour in AXIS_HOURS) {
                     val x = hour / LAST_HOUR * w
                     drawLine(grid, Offset(x, 0f), Offset(x, h), gridPx)
@@ -311,7 +323,7 @@ private fun Chart(
                         } else {
                             null
                         }
-                        val stroke = Stroke(inset, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect)
+                        val stroke = Stroke(LINE_WIDTH.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect)
                         if (s.mark == Mark.TEMPERATURE && zeroBand != null) {
                             // Hard stops: warm down to the band, plain through it, cold below.
                             val warmEnd = (y(zeroBand.endInclusive) / h).coerceIn(0f, 1f)
