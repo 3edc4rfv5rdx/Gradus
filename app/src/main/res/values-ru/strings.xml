@@ -22,7 +22,7 @@
     <string name="updated">Обновлено</string>
     <string name="feels_like">По ощущениям</string>
     <string name="wind">Ветер</string>
-    <string name="temperature">Температура</string>
+    <string name="temperature_and_feels">Температура и по ощущениям</string>
     <string name="precipitation">Осадки</string>
     <string name="wind_and_gusts">Ветер и порывы</string>
     <string name="humidity">Влажность</string>

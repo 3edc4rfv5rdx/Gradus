@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The day's temperature chart shows feels-like as a dashed line.
 ## v0.4.45 (2026-12-04)
 - N: Tapping a day opens its hours as charts: temperature, precipitation, wind with gusts, humidity, pressure.
 - N: An X at the top left closes the app.

@@ -119,7 +119,7 @@ private fun bright(color: Color): Color {
 private const val BAR_SHARE = 0.6f
 
 /**
- * One day hour by hour: temperature, the precipitation if any falls, wind with
+ * One day hour by hour: temperature with its feels-like, the precipitation if any falls, wind with
  * its gusts, humidity and pressure, each a small chart over the same hours, in
  * the units picked in Settings. On today a line marks the current reading's time.
  */
@@ -156,8 +156,12 @@ fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
                     )
                 }
                 Chart(
-                    "${stringResource(R.string.temperature)}, ${tempUnitLabel(tempUnit)}",
-                    listOf(Series(series { it.temp }, line, Mark.TEMPERATURE)),
+                    "${stringResource(R.string.temperature_and_feels)}, ${tempUnitLabel(tempUnit)}",
+                    // Feels-like dashed in the text colour, under the temperature's own line.
+                    listOf(
+                        Series(series { it.feelsLike }, MaterialTheme.colorScheme.onSurface, Mark.DASHED),
+                        Series(series { it.temp }, line, Mark.TEMPERATURE),
+                    ),
                     nowAt,
                 ) { formatTemp(it, tempUnit) }
                 if (hours.any { it.precipitation > 0 }) {
