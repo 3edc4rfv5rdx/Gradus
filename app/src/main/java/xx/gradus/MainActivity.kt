@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -115,7 +116,7 @@ class MainActivity : ComponentActivity() {
 
             GradusTheme(themeMode, accentIndex) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    MainScreen(weather, onAbout = ::showAbout)
+                    MainScreen(weather, onAbout = ::showAbout, onClose = ::finish)
                 }
             }
         }
@@ -165,7 +166,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MainScreen(weather: WeatherViewModel, onAbout: () -> Unit) {
+private fun MainScreen(weather: WeatherViewModel, onAbout: () -> Unit, onClose: () -> Unit) {
     var current by rememberSaveable { mutableStateOf(Tab.NOW) }
     var pickingPlace by rememberSaveable { mutableStateOf(false) }
     val state by weather.state.collectAsState()
@@ -184,6 +185,7 @@ private fun MainScreen(weather: WeatherViewModel, onAbout: () -> Unit) {
                 fetchedAt = state.fetchedAt,
                 onPickPlace = pickPlace,
                 onAbout = onAbout,
+                onClose = onClose,
             )
         },
         bottomBar = { TabBar(current, onPick = { current = it }) },
@@ -245,13 +247,26 @@ private fun TabBar(current: Tab, onPick: (Tab) -> Unit) {
 }
 
 /**
- * On the forecast tabs, the place the forecast is for, tapped to pick another;
- * on Settings, the tab's name and the (i) that opens About, as in Steps.
+ * The X that closes the app at the left; beside it, on the forecast tabs,
+ * the place the forecast is for, tapped to pick another; on Settings, the
+ * tab's name and the (i) that opens About, as in Steps.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppTopBar(tab: Tab, place: Place?, fetchedAt: Long, onPickPlace: () -> Unit, onAbout: () -> Unit) {
+private fun AppTopBar(
+    tab: Tab,
+    place: Place?,
+    fetchedAt: Long,
+    onPickPlace: () -> Unit,
+    onAbout: () -> Unit,
+    onClose: () -> Unit,
+) {
     TopAppBar(
+        navigationIcon = {
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
+            }
+        },
         title = {
             if (tab == Tab.SETTINGS) {
                 Text(stringResource(tab.labelRes))
@@ -262,6 +277,7 @@ private fun AppTopBar(tab: Tab, place: Place?, fetchedAt: Long, onPickPlace: () 
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.primary,
             titleContentColor = Color.White,
+            navigationIconContentColor = Color.White,
             actionIconContentColor = Color.White,
         ),
         actions = {
