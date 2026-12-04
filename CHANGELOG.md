@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+## v0.5.50 (2026-12-04)
 - F: The current-time line on the day charts is lilac.
 - N: The day charts end with the UV index by hour.
 - F: The day charts drop feels-like, humidity figures lose the %, scale figures stand evenly against the chart.
