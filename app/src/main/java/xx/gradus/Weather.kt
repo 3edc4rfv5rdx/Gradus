@@ -42,6 +42,9 @@ data class Hour(
     val windDirection: Double,
     val windGusts: Double,
     val isDay: Boolean,
+    /** As in [Current]; NaN in a forecast cached before the hours carried pressure. */
+    val pressureSeaLevel: Double,
+    val pressureSurface: Double,
 )
 
 data class Day(
@@ -92,11 +95,14 @@ data class Forecast(
     }
 
     fun day(date: LocalDate): Day? = days.firstOrNull { it.date == date }
+
+    /** The hours of [date], midnight to midnight. */
+    fun hoursOf(date: LocalDate): List<Hour> = hours.filter { it.time.toLocalDate() == date }
 }
 
 /**
  * Several hours as one: the window's start for the time, the mean temperature,
- * humidity and wind, the sum of the precipitation, the strongest gust, the worst
+ * humidity, wind and pressure, the sum of the precipitation, the strongest gust, the worst
  * weather code, the wind direction of the windiest hour, day or night as at the middle.
  */
 fun mergeHours(window: List<Hour>): Hour {
@@ -115,6 +121,8 @@ fun mergeHours(window: List<Hour>): Hour {
         windDirection = windiest.windDirection,
         windGusts = window.map { it.windGusts }.filterNot { it.isNaN() }.maxOrNull() ?: Double.NaN,
         isDay = window[window.size / 2].isDay,
+        pressureSeaLevel = mean { it.pressureSeaLevel },
+        pressureSurface = mean { it.pressureSurface },
     )
 }
 
@@ -160,6 +168,8 @@ fun parseForecast(text: String): Forecast {
             windDirection = h.numAt("wind_direction_10m", i),
             windGusts = h.numAt("wind_gusts_10m", i),
             isDay = h.optJSONArray("is_day")?.optInt(i, 1) != 0,
+            pressureSeaLevel = h.numAt("pressure_msl", i),
+            pressureSurface = h.numAt("surface_pressure", i),
         )
     }
 

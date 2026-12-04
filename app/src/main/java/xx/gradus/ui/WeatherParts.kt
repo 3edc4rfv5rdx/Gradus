@@ -55,6 +55,7 @@ import xx.gradus.hoursMinutes
 import xx.gradus.roundedTemp
 import xx.gradus.sunProgress
 import xx.gradus.windIn
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -64,8 +65,8 @@ import kotlin.math.sin
 
 // ---------- Colours ----------
 
-private val WarmText = Color(0xFFE53935)
-private val ColdText = Color(0xFF2196F3)
+val WarmText = Color(0xFFE53935)
+val ColdText = Color(0xFF2196F3)
 val RainText = Color(0xFF42A5F5)
 private val SunArcColor = Color(0xFFFFB300)
 
@@ -139,6 +140,15 @@ fun fetchedTimeText(fetchedAt: Long): String = DateUtils.formatSameDayTime(
 ).toString()
 
 val HourFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+private val WeekdayFormat: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
+
+/** Two letters in every language: "Mo" as narrow as "пн", so the week's column holds them all. */
+private const val WEEKDAY_LETTERS = 2
+
+/** The weekday as the week list writes it: "Fr", "Пт". */
+fun weekdayShort(date: LocalDate): String =
+    date.format(WeekdayFormat).take(WEEKDAY_LETTERS).replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
 // ---------- Wind ----------
 

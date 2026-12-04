@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: Tapping a day opens its hours as charts: temperature, precipitation, wind with gusts, humidity, pressure.
 - N: An X at the top left closes the app.
 - F: Wind on the Now screen keeps to the left, the sky arc sits nearer the middle.
 ## v0.4.38 (2026-12-02)

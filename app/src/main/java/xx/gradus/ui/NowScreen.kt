@@ -1,5 +1,6 @@
 package xx.gradus.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +45,7 @@ import xx.gradus.formatTemp
 import xx.gradus.percent
 import xx.gradus.pressureIn
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -53,6 +56,8 @@ import java.util.Locale
 fun NowScreen(viewModel: WeatherViewModel, onRequestLocation: () -> Unit, onPickPlace: () -> Unit) {
     val state by viewModel.state.collectAsState()
     val showSea by AppSettings.showSea.collectAsState()
+    // The day whose hours are open as charts, as its epoch day so it survives rotation.
+    var chartDay by rememberSaveable { mutableStateOf<Long?>(null) }
     ForecastFrame(viewModel, onRequestLocation, onPickPlace) { forecast ->
         item { TodayLine(forecast.utcOffset) }
         // NaN, and so no sea cell, inland and when Settings hides it.
@@ -62,9 +67,12 @@ fun NowScreen(viewModel: WeatherViewModel, onRequestLocation: () -> Unit, onPick
         val weekMax = forecast.days.maxOfOrNull { it.tempMax }?.takeUnless { it.isNaN() } ?: Double.NaN
         items(forecast.days, key = { it.date.toEpochDay() }) { day ->
             HorizontalDivider()
-            DayRow(day, weekMin, weekMax)
+            DayRow(day, weekMin, weekMax) { chartDay = day.date.toEpochDay() }
         }
     }
+    val forecast = state.forecast
+    val day = chartDay?.let { forecast?.day(LocalDate.ofEpochDay(it)) }
+    if (forecast != null && day != null) DayChartsDialog(forecast, day) { chartDay = null }
 }
 
 /**
@@ -224,24 +232,19 @@ private fun CurrentDetails(forecast: Forecast) {
 private val TodayFormat: DateTimeFormatter get() =
     DateTimeFormatter.ofPattern("EEE, d MMMM yyyy, HH:mm", Locale.getDefault())
 
-private val WeekdayFormat: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
-
 /** The week's low and high with their bar: room for two figures like "−12°" and a gap between. */
 private val TEMP_BLOCK_WIDTH = 112.dp
 
-/** Two letters in every language: "Mo" as narrow as "пн", so the column holds them all. */
-private const val WEEKDAY_LETTERS = 2
-
 @Composable
-private fun DayRow(day: Day, weekMin: Double, weekMax: Double) {
+private fun DayRow(day: Day, weekMin: Double, weekMax: Double, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Column(Modifier.width(44.dp)) {
             Text(
-                day.date.format(WeekdayFormat).take(WEEKDAY_LETTERS).replaceFirstChar { it.titlecase(Locale.getDefault()) },
+                weekdayShort(day.date),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
             )

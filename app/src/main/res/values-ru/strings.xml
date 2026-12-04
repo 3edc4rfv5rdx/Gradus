@@ -6,6 +6,7 @@
     <string name="about">О программе</string>
     <string name="weather_data_source">Данные о погоде</string>
     <string name="cancel">Отмена</string>
+    <string name="back">Назад</string>
     <string name="close">Закрыть</string>
     <string name="remove">Удалить</string>
     <string name="places">Места</string>
@@ -21,6 +22,9 @@
     <string name="updated">Обновлено</string>
     <string name="feels_like">По ощущениям</string>
     <string name="wind">Ветер</string>
+    <string name="temperature">Температура</string>
+    <string name="precipitation">Осадки</string>
+    <string name="wind_and_gusts">Ветер и порывы</string>
     <string name="humidity">Влажность</string>
     <string name="sea_temperature">Море</string>
     <string name="pressure">Давление</string>

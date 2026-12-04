@@ -1,0 +1,332 @@
+package xx.gradus.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import xx.gradus.AppSettings
+import xx.gradus.Day
+import xx.gradus.Forecast
+import xx.gradus.Hour
+import xx.gradus.NO_VALUE
+import xx.gradus.PressureUnit
+import xx.gradus.R
+import xx.gradus.formatTemp
+import xx.gradus.percent
+import xx.gradus.pressureIn
+import xx.gradus.windIn
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/** How a series is drawn. */
+private enum class Mark {
+    LINE,
+    DASHED,
+    /** A line coloured as the figures are, warm above zero and cold below; the chart marks zero. */
+    TEMPERATURE,
+    /** A bar per hour standing on zero. */
+    BARS,
+}
+
+/** One series of a chart: the hour of the day against the value, NaN where the service left a gap. */
+private class Series(val points: List<Pair<Float, Double>>, val color: Color, val mark: Mark = Mark.LINE)
+
+/** Celsius either side of zero where the line is drawn in the plain colour: narrower than the figures' rounding, so the line turns warm or cold sooner. */
+private const val ZERO_BAND = 0.3
+
+/** The x axis runs from the day's first hour to its last. */
+private const val LAST_HOUR = 23f
+
+/** The hours marked under each chart, with a grid line over them. */
+private val AXIS_HOURS = (0..23 step 3).toList()
+
+private val CHART_HEIGHT = 96.dp
+private val LABEL_WIDTH = 64.dp
+private val LINE_WIDTH = 3.dp
+private val GRID_WIDTH = 1.dp
+private const val GRID_ALPHA = 0.45f
+private val NOW_WIDTH = 2.dp
+private val DASH = 6.dp
+private val DASH_GAP = 4.dp
+private const val GUSTS_ALPHA = 0.7f
+private val ZERO_WIDTH = 1.5.dp
+
+/** On a dark background a series colour is lit to full and loses a little of its saturation, so it glows. */
+private const val DARK_SATURATION = 0.85f
+
+/** On a light one it is taken down to this brightness and its saturation kept, so it stays vivid and deep. */
+private const val LIGHT_VALUE = 0.75f
+
+/**
+ * A series colour pushed away from the background in brightness and kept in
+ * colour, so the lines stand out in either theme.
+ */
+@Composable
+private fun bright(color: Color): Color {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+    if (dark) {
+        hsv[1] *= DARK_SATURATION
+        hsv[2] = 1f
+    } else {
+        hsv[2] = minOf(hsv[2], LIGHT_VALUE)
+    }
+    return Color(android.graphics.Color.HSVToColor(hsv)).copy(alpha = color.alpha)
+}
+
+/** A bar's share of the room between two hours. */
+private const val BAR_SHARE = 0.6f
+
+/**
+ * One day hour by hour: temperature, the precipitation if any falls, wind with
+ * its gusts, humidity and pressure, each a small chart over the same hours, in
+ * the units picked in Settings. On today a line marks the current reading's time.
+ */
+@Composable
+fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
+    val tempUnit by AppSettings.tempUnit.collectAsState()
+    val windUnit by AppSettings.windUnit.collectAsState()
+    val pressureUnit by AppSettings.pressureUnit.collectAsState()
+    val hours = remember(forecast, day) { forecast.hoursOf(day.date) }
+    val now = forecast.current.time
+    val nowAt = if (now.toLocalDate() == day.date) hourOfDay(now) else null
+    fun series(of: (Hour) -> Double) = hours.map { hourOfDay(it.time) to of(it) }
+    val line = bright(MaterialTheme.colorScheme.primary)
+    // Each unit with the reading it is customarily given as, as on the main screen.
+    val pressureOf: (Hour) -> Double = when (pressureUnit) {
+        PressureUnit.HPA -> { h -> h.pressureSeaLevel }
+        PressureUnit.MMHG -> { h -> h.pressureSurface }
+    }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                    Text(
+                        "${weekdayShort(day.date)}, ${day.date.format(DayTitleFormat)}",
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+                Chart(
+                    "${stringResource(R.string.temperature)}, ${tempUnitLabel(tempUnit)}",
+                    listOf(Series(series { it.temp }, line, Mark.TEMPERATURE)),
+                    nowAt,
+                ) { formatTemp(it, tempUnit) }
+                if (hours.any { it.precipitation > 0 }) {
+                    Chart(
+                        "${stringResource(R.string.precipitation)}, ${stringResource(R.string.unit_mm)}",
+                        listOf(Series(series { it.precipitation }, bright(RainText), Mark.BARS)),
+                        nowAt,
+                    ) { String.format(Locale.getDefault(), "%.1f", it) }
+                }
+                // The gusts dashed and paler, under the wind's own line.
+                Chart(
+                    "${stringResource(R.string.wind_and_gusts)}, ${windUnitLabel(windUnit)}",
+                    listOf(
+                        Series(series { it.windGusts }, line.copy(alpha = GUSTS_ALPHA), Mark.DASHED),
+                        Series(series { it.windSpeed }, line),
+                    ),
+                    nowAt,
+                ) { windIn(windUnit, it)?.toString() ?: NO_VALUE }
+                Chart(
+                    "${stringResource(R.string.humidity)}, %",
+                    listOf(Series(series { it.humidity }, line)),
+                    nowAt,
+                ) { percent(it)?.let { p -> "$p%" } ?: NO_VALUE }
+                // The series is already the reading the unit wants, so it goes in as both.
+                Chart(
+                    "${stringResource(R.string.pressure)}, ${pressureUnitLabel(pressureUnit)}",
+                    listOf(Series(series(pressureOf), line)),
+                    nowAt,
+                ) { pressureIn(pressureUnit, it, it)?.toString() ?: NO_VALUE }
+            }
+        }
+    }
+}
+
+/** The date after the short weekday: "Fr, 4 December", "Пт, 4 декабря". */
+private val DayTitleFormat: DateTimeFormatter get() = DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault())
+
+private fun hourOfDay(time: LocalDateTime): Float = time.hour + time.minute / 60f
+
+/**
+ * A caption, the chart with its extremes beside it, the hours under it. A
+ * temperature chart marks zero when the day crosses it; any other marks the
+ * middle between the extremes and writes its value beside it, unless it reads as one of them. Bars count from zero.
+ */
+@Composable
+private fun Chart(caption: String, series: List<Series>, nowAt: Float?, label: (Double) -> String) {
+    val values = series.flatMap { s -> s.points.map { it.second } }.filterNot { it.isNaN() }
+    val bars = series.any { it.mark == Mark.BARS }
+    val lo = values.minOrNull()?.let { if (bars) minOf(it, 0.0) else it }
+    val hi = values.maxOrNull()
+    val byZero = series.any { it.mark == Mark.TEMPERATURE }
+    // The text colour, faded: a theme's outline tones all but vanish on its background.
+    val grid = MaterialTheme.colorScheme.onSurface.copy(alpha = GRID_ALPHA)
+    val nowColor = MaterialTheme.colorScheme.onSurface
+    val zeroColor = MaterialTheme.colorScheme.onSurface
+    val warm = bright(WarmText)
+    val cold = bright(ColdText)
+    val figures = MaterialTheme.typography.bodyLarge
+    Column {
+        Text(caption, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.padding(top = 4.dp).height(CHART_HEIGHT)) {
+            Column(Modifier.width(LABEL_WIDTH).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                Text(hi?.let(label) ?: NO_VALUE, style = figures)
+                // Left blank where it would only repeat an extreme, as 0.1 over 0.0 does.
+                if (!byZero) {
+                    val middle = if (lo != null && hi != null) {
+                        label((lo + hi) / 2).takeUnless { it == label(lo) || it == label(hi) }
+                    } else {
+                        null
+                    }
+                    Text(middle.orEmpty(), style = figures)
+                }
+                Text(lo?.let(label) ?: NO_VALUE, style = figures)
+            }
+            Canvas(Modifier.weight(1f).fillMaxHeight()) {
+                val w = size.width
+                val h = size.height
+                val gridPx = GRID_WIDTH.toPx()
+                for (hour in AXIS_HOURS) {
+                    val x = hour / LAST_HOUR * w
+                    drawLine(grid, Offset(x, 0f), Offset(x, h), gridPx)
+                }
+                drawLine(grid, Offset(0f, 0f), Offset(w, 0f), gridPx)
+                drawLine(grid, Offset(0f, h), Offset(w, h), gridPx)
+                if (lo != null && hi != null) {
+                    // A flat day draws its line through the middle.
+                    val span = if (hi > lo) hi - lo else 1.0
+                    val base = if (hi > lo) lo else lo - span / 2
+                    // Inset by the line's width, so the highest and lowest points are not cut in half.
+                    val inset = LINE_WIDTH.toPx()
+                    fun y(v: Double) = (inset + (1 - (v - base) / span) * (h - 2 * inset)).toFloat()
+                    if (!byZero) {
+                        val mid = y((lo + hi) / 2)
+                        drawLine(grid, Offset(0f, mid), Offset(w, mid), gridPx)
+                    } else if (lo <= 0 && hi >= 0) {
+                        val zero = y(0.0)
+                        drawLine(zeroColor, Offset(0f, zero), Offset(w, zero), ZERO_WIDTH.toPx())
+                    }
+                    for (s in series) {
+                        if (s.mark == Mark.BARS) {
+                            val barWidth = w / LAST_HOUR * BAR_SHARE
+                            val floor = y(0.0)
+                            for ((t, v) in s.points) {
+                                if (v.isNaN() || v <= 0) continue
+                                val left = (t / LAST_HOUR * w - barWidth / 2).coerceIn(0f, w - barWidth)
+                                val top = y(v)
+                                drawRect(s.color, Offset(left, top), Size(barWidth, floor - top))
+                            }
+                            continue
+                        }
+                        val path = Path()
+                        var drawing = false
+                        for ((t, v) in s.points) {
+                            if (v.isNaN()) {
+                                drawing = false
+                                continue
+                            }
+                            val x = t / LAST_HOUR * w
+                            if (drawing) path.lineTo(x, y(v)) else path.moveTo(x, y(v))
+                            drawing = true
+                        }
+                        val effect = if (s.mark == Mark.DASHED) {
+                            PathEffect.dashPathEffect(floatArrayOf(DASH.toPx(), DASH_GAP.toPx()))
+                        } else {
+                            null
+                        }
+                        val stroke = Stroke(inset, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = effect)
+                        if (s.mark == Mark.TEMPERATURE) {
+                            // Hard stops: warm down to +0.3°, plain to −0.3°, cold below.
+                            val warmEnd = (y(ZERO_BAND) / h).coerceIn(0f, 1f)
+                            val coldStart = (y(-ZERO_BAND) / h).coerceIn(0f, 1f)
+                            val brush = Brush.verticalGradient(
+                                0f to warm, warmEnd to warm,
+                                warmEnd to zeroColor, coldStart to zeroColor,
+                                coldStart to cold, 1f to cold,
+                                startY = 0f,
+                                endY = h,
+                            )
+                            drawPath(path, brush, style = stroke)
+                        } else {
+                            drawPath(path, s.color, style = stroke)
+                        }
+                    }
+                }
+                if (nowAt != null) {
+                    val x = (nowAt / LAST_HOUR).coerceIn(0f, 1f) * w
+                    drawLine(nowColor, Offset(x, 0f), Offset(x, h), NOW_WIDTH.toPx())
+                }
+            }
+        }
+        HourAxis(Modifier.padding(start = LABEL_WIDTH))
+    }
+}
+
+/** The marked hours, each centred under its grid line and kept inside the chart's width. */
+@Composable
+private fun HourAxis(modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.bodyMedium
+    Layout(
+        content = { for (hour in AXIS_HOURS) Text("$hour", style = style) },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val placeables = measurables.map { it.measure(Constraints()) }
+        val w = constraints.maxWidth
+        layout(w, placeables.maxOfOrNull { it.height } ?: 0) {
+            placeables.forEachIndexed { i, p ->
+                val x = (AXIS_HOURS[i] / LAST_HOUR * w - p.width / 2f).roundToInt()
+                p.place(x.coerceIn(0, (w - p.width).coerceAtLeast(0)), 0)
+            }
+        }
+    }
+}
