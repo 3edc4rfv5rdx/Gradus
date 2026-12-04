@@ -56,6 +56,7 @@ import xx.gradus.tempIn
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** How a series is drawn. */
@@ -119,7 +120,7 @@ private const val LIGHT_VALUE = 0.75f
  */
 @Composable
 private fun bright(color: Color): Color {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val dark = darkBackground()
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(color.toArgb(), hsv)
     if (dark) {
@@ -129,6 +130,32 @@ private fun bright(color: Color): Color {
         hsv[2] = minOf(hsv[2], LIGHT_VALUE)
     }
     return Color(android.graphics.Color.HSVToColor(hsv)).copy(alpha = color.alpha)
+}
+
+@Composable
+private fun darkBackground(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+private fun hueOf(color: Color): Float {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+    return hsv[0]
+}
+
+private val NowLilacDark = Color(0xFFB388FF)
+private val NowLilacLight = Color(0xFF7E57C2)
+
+/** Hue degrees within which the accent reads as the lilac too. */
+private const val LILAC_CLASH_DEGREES = 30f
+
+/**
+ * The line at the current time: lilac, apart from the data's red, blue and
+ * accent; in the text colour when the accent is itself near lilac.
+ */
+@Composable
+private fun nowLineColor(): Color {
+    val lilac = if (darkBackground()) NowLilacDark else NowLilacLight
+    val apart = abs(hueOf(MaterialTheme.colorScheme.primary) - hueOf(lilac)).let { minOf(it, 360f - it) }
+    return if (apart < LILAC_CLASH_DEGREES) MaterialTheme.colorScheme.onSurface else lilac
 }
 
 /** A bar's share of the room between two hours. */
@@ -252,7 +279,7 @@ private fun Chart(
     val ticks = scale?.ticks.orEmpty()
     // The text colour, faded: a theme's outline tones all but vanish on its background.
     val grid = MaterialTheme.colorScheme.onSurface.copy(alpha = GRID_ALPHA)
-    val nowColor = MaterialTheme.colorScheme.onSurface
+    val nowColor = nowLineColor()
     val zeroColor = MaterialTheme.colorScheme.onSurface
     val warm = bright(WarmText)
     val cold = bright(ColdText)
