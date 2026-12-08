@@ -90,4 +90,5 @@
         <item>W</item>
         <item>NW</item>
     </string-array>
+    <string name="widget_description">The weather now at the place chosen in the app</string>
 </resources>

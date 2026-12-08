@@ -78,6 +78,15 @@ class WeatherTest {
     }
 
     @Test
+    fun readingIsTheCurrentOneWithinItsHourThenTheForecastHour() {
+        val f = parseForecast(sample)
+        assertEquals(Reading(2.4, 1, false), f.readingAt(LocalDateTime.of(2026, 11, 24, 20, 50)))
+        assertEquals(Reading(3.1, 0, false), f.readingAt(LocalDateTime.of(2026, 11, 24, 19, 59)))
+        assertTrue(f.readingAt(LocalDateTime.of(2026, 11, 24, 21, 5))!!.temp.isNaN())
+        assertNull(f.readingAt(LocalDateTime.of(2026, 11, 24, 22, 0)))
+    }
+
+    @Test
     fun findsTheDay() {
         val f = parseForecast(sample)
         assertEquals(61, f.day(LocalDate.of(2026, 11, 25))?.code)

@@ -39,10 +39,15 @@ object ForecastCache {
         return Entry(text.substring(newline + 1), fetchedAt)
     }
 
-    /** Written beside and renamed over, so a crash mid-write leaves the old copy whole. */
+    /**
+     * Written beside and renamed over, so a crash mid-write leaves the old copy
+     * whole; the copy beside under a name of its own, so the app and the
+     * background fetch saving at once cannot write into one another's.
+     */
     private fun save(file: File, entry: Entry) {
-        file.parentFile?.mkdirs()
-        val temp = File(file.parentFile, file.name + ".tmp")
+        val dir = file.parentFile ?: return
+        dir.mkdirs()
+        val temp = File.createTempFile(file.name, ".tmp", dir)
         temp.writeText("${entry.fetchedAt}\n${entry.json}")
         if (!temp.renameTo(file)) {
             temp.delete()

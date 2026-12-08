@@ -22,7 +22,8 @@ const val ACCENT_COUNT = 6
 
 /**
  * Process-wide settings, backed by SharedPreferences and exposed as [StateFlow]
- * for Compose. Call [load] once before the UI reads them.
+ * for Compose. Call [load] once before the UI reads them; the widget and the
+ * background fetch, which may run with no UI in the process, call [loadOnce].
  */
 object AppSettings {
     private const val PREFS = "gradus"
@@ -82,7 +83,15 @@ object AppSettings {
     private val _showSea = MutableStateFlow(true)
     val showSea: StateFlow<Boolean> = _showSea.asStateFlow()
 
+    private var loaded = false
+
+    /** [load] unless something in this process already has: its values are the live ones. */
+    fun loadOnce(context: Context) {
+        if (!loaded) load(context)
+    }
+
     fun load(context: Context) {
+        loaded = true
         val prefs = prefs(context)
         _themeMode.value = enumOr(prefs.getString(KEY_THEME, null), ThemeMode.SYSTEM)
         _accentIndex.value = prefs.getInt(KEY_ACCENT, 0).coerceIn(0, ACCENT_COUNT - 1)
@@ -119,12 +128,18 @@ object AppSettings {
     fun setSelectedKey(context: Context, key: String) {
         _selectedKey.value = key
         prefs(context).edit { putString(KEY_SELECTED, key) }
+        WeatherWidget.update(context)
     }
 
     fun setGpsPlace(context: Context, place: Place) {
         _gpsPlace.value = place
         prefs(context).edit { putString(KEY_GPS_PLACE, encodePlaces(listOf(place))) }
+        WeatherWidget.update(context)
     }
+
+    /** The place a selection [key] means: where the phone was at the last fix for [GPS_KEY], null before one. */
+    fun placeFor(key: String): Place? =
+        if (key == GPS_KEY) _gpsPlace.value else _places.value.firstOrNull { it.key == key }
 
     fun setWindUnit(context: Context, unit: WindUnit) {
         _windUnit.value = unit
@@ -134,6 +149,7 @@ object AppSettings {
     fun setTempUnit(context: Context, unit: TempUnit) {
         _tempUnit.value = unit
         prefs(context).edit { putString(KEY_TEMP_UNIT, unit.name) }
+        WeatherWidget.update(context)
     }
 
     fun setPressureUnit(context: Context, unit: PressureUnit) {

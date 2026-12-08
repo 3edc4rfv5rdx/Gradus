@@ -1,5 +1,6 @@
 package xx.gradus.ui
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -14,9 +15,14 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.graphics.createBitmap
 import xx.gradus.Sky
 import xx.gradus.amountOf
 import xx.gradus.skyOf
@@ -52,49 +58,66 @@ private val StormCloud = CloudTone(Color(0xFF9C8CE8), Color(0xFF5B3FC4), Color(0
 /** The picture for a WMO weather [code]; rain and snow carry their intensity as a count. */
 @Composable
 fun WeatherIcon(code: Int, isDay: Boolean, size: Dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) { drawWeatherIcon(code, isDay) }
+}
+
+/** The picture as a bitmap [sizePx] square, for the home-screen widget, which cannot run a composable. */
+fun weatherIconBitmap(code: Int, isDay: Boolean, sizePx: Int): Bitmap {
+    val bitmap = createBitmap(sizePx, sizePx)
+    val side = sizePx.toFloat()
+    // The drawing is in fractions of the square, so the density does not matter.
+    CanvasDrawScope().draw(
+        Density(1f),
+        LayoutDirection.Ltr,
+        androidx.compose.ui.graphics.Canvas(bitmap.asImageBitmap()),
+        Size(side, side),
+    ) { drawWeatherIcon(code, isDay) }
+    return bitmap
+}
+
+/** The picture for [code] on the square of the draw area's shorter side. */
+private fun DrawScope.drawWeatherIcon(code: Int, isDay: Boolean) {
     val sky = skyOf(code)
     val amount = amountOf(code)
-    Canvas(modifier.size(size)) {
-        val u = this.size.minDimension
-        when (sky) {
-            Sky.CLEAR -> body(isDay, Offset(0.5f, 0.5f) * u, 0.34f * u)
-            Sky.MOSTLY_CLEAR -> {
-                body(isDay, Offset(0.42f, 0.42f) * u, 0.3f * u)
-                cloud(Offset(0.68f, 0.74f) * u, 0.5f * u, FairCloud)
-            }
-            Sky.PARTLY_CLOUDY -> {
-                body(isDay, Offset(0.36f, 0.34f) * u, 0.28f * u)
-                cloud(Offset(0.56f, 0.66f) * u, 0.8f * u, FairCloud)
-            }
-            Sky.OVERCAST -> {
-                cloud(Offset(0.4f, 0.4f) * u, 0.7f * u, BackCloud)
-                cloud(Offset(0.56f, 0.64f) * u, 0.84f * u, FairCloud)
-            }
-            Sky.FOG -> {
-                cloud(Offset(0.5f, 0.38f) * u, 0.84f * u, FairCloud)
-                fog(u)
-            }
-            Sky.DRIZZLE -> precipitating(u) { drops(u, long = false, columns = columnsFor(amount)) }
-            Sky.RAIN -> precipitating(u) { drops(u, long = true, columns = columnsFor(amount)) }
-            Sky.SLEET -> precipitating(u) {
-                drops(u, long = false, columns = listOf(0.34f, 0.66f))
-                flake(Offset(0.5f, 0.84f) * u, 0.115f * u)
-            }
-            Sky.SNOW -> precipitating(u) {
-                val columns = columnsFor(amount)
-                columns.forEachIndexed { i, x ->
-                    // Three stagger, the middle one lower; one or two hang level.
-                    val y = when {
-                        columns.size != 3 -> 0.8f
-                        i == 1 -> 0.86f
-                        else -> 0.74f
-                    }
-                    flake(Offset(x, y) * u, 0.115f * u)
-                }
-            }
-            Sky.THUNDER -> precipitating(u, StormCloud) { bolt(u) }
-            Sky.UNKNOWN -> cloud(Offset(0.5f, 0.55f) * u, 0.7f * u, FairCloud)
+    val u = this.size.minDimension
+    when (sky) {
+        Sky.CLEAR -> body(isDay, Offset(0.5f, 0.5f) * u, 0.34f * u)
+        Sky.MOSTLY_CLEAR -> {
+            body(isDay, Offset(0.42f, 0.42f) * u, 0.3f * u)
+            cloud(Offset(0.68f, 0.74f) * u, 0.5f * u, FairCloud)
         }
+        Sky.PARTLY_CLOUDY -> {
+            body(isDay, Offset(0.36f, 0.34f) * u, 0.28f * u)
+            cloud(Offset(0.56f, 0.66f) * u, 0.8f * u, FairCloud)
+        }
+        Sky.OVERCAST -> {
+            cloud(Offset(0.4f, 0.4f) * u, 0.7f * u, BackCloud)
+            cloud(Offset(0.56f, 0.64f) * u, 0.84f * u, FairCloud)
+        }
+        Sky.FOG -> {
+            cloud(Offset(0.5f, 0.38f) * u, 0.84f * u, FairCloud)
+            fog(u)
+        }
+        Sky.DRIZZLE -> precipitating(u) { drops(u, long = false, columns = columnsFor(amount)) }
+        Sky.RAIN -> precipitating(u) { drops(u, long = true, columns = columnsFor(amount)) }
+        Sky.SLEET -> precipitating(u) {
+            drops(u, long = false, columns = listOf(0.34f, 0.66f))
+            flake(Offset(0.5f, 0.84f) * u, 0.115f * u)
+        }
+        Sky.SNOW -> precipitating(u) {
+            val columns = columnsFor(amount)
+            columns.forEachIndexed { i, x ->
+                // Three stagger, the middle one lower; one or two hang level.
+                val y = when {
+                    columns.size != 3 -> 0.8f
+                    i == 1 -> 0.86f
+                    else -> 0.74f
+                }
+                flake(Offset(x, y) * u, 0.115f * u)
+            }
+        }
+        Sky.THUNDER -> precipitating(u, StormCloud) { bolt(u) }
+        Sky.UNKNOWN -> cloud(Offset(0.5f, 0.55f) * u, 0.7f * u, FairCloud)
     }
 }
 

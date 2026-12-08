@@ -5,8 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -138,7 +136,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     /** What is known without the network: the selected place and its cached forecast. */
     private fun showCached() {
         val key = AppSettings.selectedKey.value
-        val place = placeFor(key)
+        val place = AppSettings.placeFor(key)
         val cached = ForecastCache.load(app, key)?.let { entry ->
             runCatching { parseForecast(entry.json) }.getOrNull()?.let { it to entry.fetchedAt }
         }
@@ -152,35 +150,23 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         )
     }
 
-    private fun placeFor(key: String): Place? =
-        if (key == GPS_KEY) AppSettings.gpsPlace.value else AppSettings.places.value.firstOrNull { it.key == key }
-
     private suspend fun fetch(key: String) {
         val place = if (key == GPS_KEY) {
             if (!hasLocationPermission(app)) return fail(key, Problem.NO_PERMISSION)
             val location = currentLocation(app) ?: return fail(key, Problem.NO_LOCATION)
             placeAt(app, location.latitude, location.longitude).also { AppSettings.setGpsPlace(app, it) }
         } else {
-            placeFor(key) ?: return
+            AppSettings.placeFor(key) ?: return
         }
         try {
-            // Side by side; the sea is a nicety, so its failure leaves the last value standing.
-            val (json, seaJson) = coroutineScope {
-                val sea = async { fetchSea(place) }
-                OpenMeteo.forecast(place) to sea.await()
-            }
-            val forecast = parseForecast(json)
-            val sea = seaJson?.let { text -> runCatching { parseSeaTemp(text) }.getOrNull()?.let { text to it } }
-            val fetchedAt = System.currentTimeMillis()
-            ForecastCache.save(app, key, ForecastCache.Entry(json, fetchedAt))
-            if (sea != null) ForecastCache.saveSea(app, key, ForecastCache.Entry(sea.first, fetchedAt))
+            val fetched = fetchToCache(app, key, place)
             if (AppSettings.selectedKey.value != key) return
             _state.update {
                 it.copy(
                     place = place,
-                    forecast = forecast,
-                    seaTemp = sea?.second ?: it.seaTemp,
-                    fetchedAt = fetchedAt,
+                    forecast = fetched.forecast,
+                    seaTemp = fetched.seaTemp ?: it.seaTemp,
+                    fetchedAt = fetched.fetchedAt,
                     problem = null,
                 )
             }
@@ -192,15 +178,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             if (AppSettings.selectedKey.value == key) _state.update { it.copy(place = place) }
             fail(key, Problem.NETWORK)
         }
-    }
-
-    /** The marine response, or null when it could not be had. */
-    private suspend fun fetchSea(place: Place): String? = try {
-        OpenMeteo.sea(place)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
     }
 
     private fun fail(key: String, problem: Problem) {

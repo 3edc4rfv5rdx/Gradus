@@ -37,6 +37,11 @@ comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
   app opens on it at once, even with no network. A new one is fetched when the app
   comes to the front and the forecast on screen is more than 15 minutes old. The
   time of the last update is in the top bar.
+- **Widget**: the weather icon, temperature and place on the home screen, for the
+  place chosen in the app; a tap opens the app. While a widget is on the home
+  screen the forecast is also fetched in the background, once every two hours
+  (at a random minute between :30 and :55 past an even hour); *My location* is
+  then the place the app last found, not a fresh fix.
 - **Settings**:
   - temperature in °C or °F;
   - wind speed in m/s or km/h, and wind direction as compass letters or an arrow;
@@ -58,7 +63,8 @@ Without it, add a city by name instead.
 
 The app goes online for four things only: the forecast, the sea temperature and
 the city search, all from Open-Meteo, and the check for a newer version on the
-home server in the local network, which can be turned off. The name of the place you are in is looked up by Android's own
+home server in the local network, which can be turned off. With a widget on the
+home screen the forecast is also fetched in the background. The name of the place you are in is looked up by Android's own
 geocoder. Nothing else is sent anywhere, and the app's data is left out of cloud
 backups and device transfers.
 

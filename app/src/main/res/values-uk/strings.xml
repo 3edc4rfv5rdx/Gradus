@@ -87,4 +87,5 @@
         <item>З</item>
         <item>ПЗ</item>
     </string-array>
+    <string name="widget_description">Погода зараз у місці, вибраному в застосунку</string>
 </resources>

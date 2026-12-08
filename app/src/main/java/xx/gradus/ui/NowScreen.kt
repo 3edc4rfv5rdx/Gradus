@@ -43,10 +43,10 @@ import xx.gradus.describeCode
 import xx.gradus.moonNow
 import xx.gradus.formatTemp
 import xx.gradus.percent
+import xx.gradus.placeNow
 import xx.gradus.pressureIn
 import kotlinx.coroutines.delay
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -98,9 +98,6 @@ private fun TodayLine(offset: ZoneOffset?) {
 }
 
 private const val MINUTE_MS = 60_000L
-
-private fun placeNow(offset: ZoneOffset?): LocalDateTime =
-    if (offset != null) LocalDateTime.now(offset) else LocalDateTime.now()
 
 @Composable
 private fun CurrentBlock(forecast: Forecast, seaTemp: Double) {

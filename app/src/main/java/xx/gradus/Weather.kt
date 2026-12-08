@@ -100,7 +100,24 @@ data class Forecast(
 
     /** The hours of [date], midnight to midnight. */
     fun hoursOf(date: LocalDate): List<Hour> = hours.filter { it.time.toLocalDate() == date }
+
+    /**
+     * The weather at [now], the place's time: the current reading while its hour
+     * lasts, then the forecast hour [now] falls in; null outside the forecast.
+     */
+    fun readingAt(now: LocalDateTime): Reading? {
+        val hour = now.truncatedTo(ChronoUnit.HOURS)
+        if (current.time.truncatedTo(ChronoUnit.HOURS) == hour) return Reading(current.temp, current.code, current.isDay)
+        return hours.firstOrNull { it.time == hour }?.let { Reading(it.temp, it.code, it.isDay) }
+    }
 }
+
+/** The weather at one moment, as the widget shows it. */
+data class Reading(val temp: Double, val code: Int, val isDay: Boolean)
+
+/** The time at the place now: the phone's own zone when the forecast did not say the place's. */
+fun placeNow(offset: ZoneOffset?): LocalDateTime =
+    if (offset != null) LocalDateTime.now(offset) else LocalDateTime.now()
 
 /**
  * Several hours as one: the window's start for the time, the mean temperature,
