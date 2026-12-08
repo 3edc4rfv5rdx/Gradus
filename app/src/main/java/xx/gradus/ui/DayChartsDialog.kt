@@ -82,6 +82,9 @@ private const val LAST_HOUR = 23f
 /** The hours marked under each chart, with a grid line over them. */
 private val AXIS_HOURS = (0..23 step 3).toList()
 
+/** How much nearer the screen's sides the charts stand than the title and the captions. */
+private val CHART_EDGE_GAIN = 8.dp
+
 private val CHART_HEIGHT = 96.dp
 
 /** The temperature chart is taller: it is the one looked at first. */
@@ -89,7 +92,7 @@ private val TEMP_CHART_HEIGHT = 128.dp
 
 /** The room one scale figure needs: a chart has as many steps as fit between its insets. */
 private val TICK_PITCH = 24.dp
-private val LABEL_WIDTH = 64.dp
+private val LABEL_WIDTH = 48.dp
 
 /** Between a scale figure and the chart's edge. */
 private val LABEL_GAP = 6.dp
@@ -182,10 +185,11 @@ fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp - CHART_EDGE_GAIN, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // The charts take the screen's edges closer; the title and the captions keep their usual margin.
+                Row(Modifier.padding(horizontal = CHART_EDGE_GAIN), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
@@ -290,7 +294,7 @@ private fun Chart(
     val cold = bright(ColdText)
     val figures = MaterialTheme.typography.bodyLarge
     Column {
-        Text(caption, style = MaterialTheme.typography.titleMedium)
+        Text(caption, Modifier.padding(start = CHART_EDGE_GAIN), style = MaterialTheme.typography.titleMedium)
         Row(Modifier.padding(top = 4.dp).height(height)) {
             // Each step's figure centred on its line, right-aligned against the chart.
             Layout(
