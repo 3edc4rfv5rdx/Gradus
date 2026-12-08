@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -167,12 +169,43 @@ private fun nowLineColor(): Color {
 private const val BAR_SHARE = 0.6f
 
 /**
+ * The forecast's days hour by hour, a swipe left or right to the next or the
+ * previous one, opened on [day]. The title follows the page.
+ */
+@Composable
+fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
+    val days = forecast.days
+    val pager = rememberPagerState(initialPage = days.indexOf(day).coerceAtLeast(0)) { days.size }
+    val shown = days.getOrNull(pager.currentPage) ?: day
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().padding(top = 16.dp)) {
+                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                    Text(
+                        "${weekdayShort(shown.date)}, ${shown.date.format(DayTitleFormat)}",
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+                HorizontalPager(pager, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
+                    DayCharts(forecast, days[page])
+                }
+            }
+        }
+    }
+}
+
+/**
  * One day hour by hour: temperature, the precipitation if any falls, wind with
  * its gusts, humidity, pressure and the UV index, each a small chart over the same hours, in
  * the units picked in Settings. On today a line marks the current reading's time.
  */
 @Composable
-fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
+private fun DayCharts(forecast: Forecast, day: Day) {
     val tempUnit by AppSettings.tempUnit.collectAsState()
     val windUnit by AppSettings.windUnit.collectAsState()
     val pressureUnit by AppSettings.pressureUnit.collectAsState()
@@ -182,71 +215,57 @@ fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
     fun series(of: (Hour) -> Double) = hours.map { hourOfDay(it.time) to of(it) }
     val line = bright(MaterialTheme.colorScheme.primary)
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp - CHART_EDGE_GAIN, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                // The charts take the screen's edges closer; the title and the captions keep their usual margin.
-                Row(Modifier.padding(horizontal = CHART_EDGE_GAIN), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                    }
-                    Text(
-                        "${weekdayShort(day.date)}, ${day.date.format(DayTitleFormat)}",
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                }
-                Chart(
-                    "${stringResource(R.string.temperature)}, ${tempUnitLabel(tempUnit)}",
-                    listOf(Series(series { tempIn(tempUnit, it.temp) }, line, Mark.TEMPERATURE)),
-                    nowAt,
-                    minStep = 1.0,
-                    height = TEMP_CHART_HEIGHT,
-                    reference = tempIn(tempUnit, 0.0),
-                    zeroBand = tempIn(tempUnit, -ZERO_BAND)..tempIn(tempUnit, ZERO_BAND),
-                ) { formatDegrees(it, tempUnit) }
-                if (hours.any { it.precipitation > 0 }) {
-                    Chart(
-                        "${stringResource(R.string.precipitation)}, ${stringResource(R.string.unit_mm)}",
-                        listOf(Series(series { it.precipitation }, bright(RainText), Mark.BARS)),
-                        nowAt,
-                        minStep = 0.1,
-                    ) { String.format(Locale.getDefault(), "%.1f", it) }
-                }
-                // The gusts dashed and paler, under the wind's own line.
-                Chart(
-                    "${stringResource(R.string.wind_and_gusts)}, ${windUnitLabel(windUnit)}",
-                    listOf(
-                        Series(series { it.windGusts * windUnit.perMs }, line.copy(alpha = GUSTS_ALPHA), Mark.DASHED),
-                        Series(series { it.windSpeed * windUnit.perMs }, line),
-                    ),
-                    nowAt,
-                    minStep = 1.0,
-                ) { "${it.roundToInt()}" }
-                Chart(
-                    "${stringResource(R.string.humidity)}, %",
-                    listOf(Series(series { it.humidity }, line)),
-                    nowAt,
-                    minStep = 5.0,
-                ) { "${it.roundToInt()}" }
-                Chart(
-                    "${stringResource(R.string.pressure)}, ${pressureUnitLabel(pressureUnit)}",
-                    listOf(Series(series { pressureValue(pressureUnit, it.pressureSeaLevel, it.pressureSurface) }, line)),
-                    nowAt,
-                    minStep = 1.0,
-                    reference = normalPressure(pressureUnit, forecast.current.pressureSeaLevel, forecast.current.pressureSurface),
-                ) { "${it.roundToInt()}" }
-                Chart(
-                    stringResource(R.string.uv_index),
-                    listOf(Series(series { it.uvIndex }, line)),
-                    nowAt,
-                    minStep = 1.0,
-                ) { "${it.roundToInt()}" }
-            }
+    // The charts take the screen's edges closer; the title and the captions keep their usual margin.
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp - CHART_EDGE_GAIN, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Chart(
+            "${stringResource(R.string.temperature)}, ${tempUnitLabel(tempUnit)}",
+            listOf(Series(series { tempIn(tempUnit, it.temp) }, line, Mark.TEMPERATURE)),
+            nowAt,
+            minStep = 1.0,
+            height = TEMP_CHART_HEIGHT,
+            reference = tempIn(tempUnit, 0.0),
+            zeroBand = tempIn(tempUnit, -ZERO_BAND)..tempIn(tempUnit, ZERO_BAND),
+        ) { formatDegrees(it, tempUnit) }
+        if (hours.any { it.precipitation > 0 }) {
+            Chart(
+                "${stringResource(R.string.precipitation)}, ${stringResource(R.string.unit_mm)}",
+                listOf(Series(series { it.precipitation }, bright(RainText), Mark.BARS)),
+                nowAt,
+                minStep = 0.1,
+            ) { String.format(Locale.getDefault(), "%.1f", it) }
         }
+        // The gusts dashed and paler, under the wind's own line.
+        Chart(
+            "${stringResource(R.string.wind_and_gusts)}, ${windUnitLabel(windUnit)}",
+            listOf(
+                Series(series { it.windGusts * windUnit.perMs }, line.copy(alpha = GUSTS_ALPHA), Mark.DASHED),
+                Series(series { it.windSpeed * windUnit.perMs }, line),
+            ),
+            nowAt,
+            minStep = 1.0,
+        ) { "${it.roundToInt()}" }
+        Chart(
+            "${stringResource(R.string.humidity)}, %",
+            listOf(Series(series { it.humidity }, line)),
+            nowAt,
+            minStep = 5.0,
+        ) { "${it.roundToInt()}" }
+        Chart(
+            "${stringResource(R.string.pressure)}, ${pressureUnitLabel(pressureUnit)}",
+            listOf(Series(series { pressureValue(pressureUnit, it.pressureSeaLevel, it.pressureSurface) }, line)),
+            nowAt,
+            minStep = 1.0,
+            reference = normalPressure(pressureUnit, forecast.current.pressureSeaLevel, forecast.current.pressureSurface),
+        ) { "${it.roundToInt()}" }
+        Chart(
+            stringResource(R.string.uv_index),
+            listOf(Series(series { it.uvIndex }, line)),
+            nowAt,
+            minStep = 1.0,
+        ) { "${it.roundToInt()}" }
     }
 }
 
