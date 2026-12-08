@@ -48,6 +48,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -78,15 +79,22 @@ import xx.gradus.ui.accentAt
 import xx.gradus.ui.fetchedTimeText
 import xx.gradus.ui.isDarkTheme
 
+/** Marks an intent that opens the app on its Now tab rather than as it was left. */
+private const val EXTRA_OPEN_HOME = "xx.gradus.OPEN_HOME"
+
 /**
- * Opens the app as the launcher does, so one already running comes back as it
- * was left: for the widget and the notification.
+ * Opens the app on its Now tab, an already running one included: for the
+ * widget and the notification. CLEAR_TOP with SINGLE_TOP hands the intent to
+ * the running activity's onNewIntent instead of only bringing its task forward.
  */
 fun openAppIntent(context: Context): PendingIntent {
     val open = Intent(context, MainActivity::class.java)
         .setAction(Intent.ACTION_MAIN)
         .addCategory(Intent.CATEGORY_LAUNCHER)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        .putExtra(EXTRA_OPEN_HOME, true)
+        .addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+        )
     return PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 }
 
@@ -104,6 +112,9 @@ private enum class Tab(val labelRes: Int) {
 class MainActivity : ComponentActivity() {
 
     private val weather: WeatherViewModel by viewModels()
+
+    /** Bumped each time the widget or the notification asks for the Now tab. */
+    private var homeRequests by mutableIntStateOf(0)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(localizedContext(newBase))
@@ -130,10 +141,15 @@ class MainActivity : ComponentActivity() {
 
             GradusTheme(themeMode, accentIndex) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    MainScreen(weather, onAbout = ::showAbout, onClose = ::finish)
+                    MainScreen(weather, homeRequests, onAbout = ::showAbout, onClose = ::finish)
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_HOME, false)) homeRequests++
     }
 
     /** Every way back into the app passes here, the first start included. */
@@ -180,9 +196,16 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun MainScreen(weather: WeatherViewModel, onAbout: () -> Unit, onClose: () -> Unit) {
+private fun MainScreen(weather: WeatherViewModel, homeRequests: Int, onAbout: () -> Unit, onClose: () -> Unit) {
     var current by rememberSaveable { mutableStateOf(Tab.NOW) }
     var pickingPlace by rememberSaveable { mutableStateOf(false) }
+    // The widget or the notification was tapped while the app was running: back to Now.
+    LaunchedEffect(homeRequests) {
+        if (homeRequests > 0) {
+            current = Tab.NOW
+            pickingPlace = false
+        }
+    }
     val state by weather.state.collectAsState()
     // Whatever the answer, a refresh tells the screen what it now is.
     val askLocation = rememberLauncherForActivityResult(
