@@ -51,6 +51,7 @@ import xx.gradus.R
 import xx.gradus.Scale
 import xx.gradus.formatDegrees
 import xx.gradus.niceScale
+import xx.gradus.normalPressure
 import xx.gradus.pressureValue
 import xx.gradus.tempIn
 import java.time.LocalDateTime
@@ -106,7 +107,8 @@ private val NOW_WIDTH = 2.dp
 private val DASH = 6.dp
 private val DASH_GAP = 4.dp
 private const val GUSTS_ALPHA = 0.7f
-private val ZERO_WIDTH = 1.5.dp
+/** The line a chart marks as its reference: zero on the temperature, the normal on the pressure. */
+private val REFERENCE_WIDTH = 1.5.dp
 
 /** On a dark background a series colour is lit to full and loses a little of its saturation, so it glows. */
 private const val DARK_SATURATION = 0.85f
@@ -199,6 +201,7 @@ fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
                     nowAt,
                     minStep = 1.0,
                     height = TEMP_CHART_HEIGHT,
+                    reference = tempIn(tempUnit, 0.0),
                     zeroBand = tempIn(tempUnit, -ZERO_BAND)..tempIn(tempUnit, ZERO_BAND),
                 ) { formatDegrees(it, tempUnit) }
                 if (hours.any { it.precipitation > 0 }) {
@@ -230,6 +233,7 @@ fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
                     listOf(Series(series { pressureValue(pressureUnit, it.pressureSeaLevel, it.pressureSurface) }, line)),
                     nowAt,
                     minStep = 1.0,
+                    reference = normalPressure(pressureUnit, forecast.current.pressureSeaLevel, forecast.current.pressureSurface),
                 ) { "${it.roundToInt()}" }
                 Chart(
                     stringResource(R.string.uv_index),
@@ -253,9 +257,9 @@ private fun scaleY(v: Double, scale: Scale, h: Float, inset: Float): Float =
 
 /**
  * A caption, the chart on a scale of round steps with each step's figure beside
- * it, the hours under it. With a [zeroBand], in the unit shown, a TEMPERATURE
- * line is plain inside it and warm or cold outside, and its middle, zero, is
- * marked bolder than the steps. Bars count from zero.
+ * it, the hours under it. A [reference], in the unit shown, is marked bolder
+ * than the steps when it falls on the scale. With a [zeroBand], a TEMPERATURE
+ * line is plain inside it and warm or cold outside. Bars count from zero.
  */
 @Composable
 private fun Chart(
@@ -264,6 +268,7 @@ private fun Chart(
     nowAt: Float?,
     minStep: Double,
     height: Dp = CHART_HEIGHT,
+    reference: Double? = null,
     zeroBand: ClosedFloatingPointRange<Double>? = null,
     label: (Double) -> String,
 ) {
@@ -280,7 +285,7 @@ private fun Chart(
     // The text colour, faded: a theme's outline tones all but vanish on its background.
     val grid = MaterialTheme.colorScheme.onSurface.copy(alpha = GRID_ALPHA)
     val nowColor = nowLineColor()
-    val zeroColor = MaterialTheme.colorScheme.onSurface
+    val referenceColor = MaterialTheme.colorScheme.onSurface
     val warm = bright(WarmText)
     val cold = bright(ColdText)
     val figures = MaterialTheme.typography.bodyLarge
@@ -318,9 +323,8 @@ private fun Chart(
                 } else {
                     fun y(v: Double) = scaleY(v, scale, h, inset)
                     for (t in ticks) drawLine(grid, Offset(0f, y(t)), Offset(w, y(t)), gridPx)
-                    val zero = zeroBand?.let { (it.start + it.endInclusive) / 2 }
-                    if (zero != null && zero >= scale.bottom && zero <= scale.top) {
-                        drawLine(zeroColor, Offset(0f, y(zero)), Offset(w, y(zero)), ZERO_WIDTH.toPx())
+                    if (reference != null && reference >= scale.bottom && reference <= scale.top) {
+                        drawLine(referenceColor, Offset(0f, y(reference)), Offset(w, y(reference)), REFERENCE_WIDTH.toPx())
                     }
                     for (s in series) {
                         if (s.mark == Mark.BARS) {
@@ -357,7 +361,7 @@ private fun Chart(
                             val coldStart = (y(zeroBand.start) / h).coerceIn(0f, 1f)
                             val brush = Brush.verticalGradient(
                                 0f to warm, warmEnd to warm,
-                                warmEnd to zeroColor, coldStart to zeroColor,
+                                warmEnd to referenceColor, coldStart to referenceColor,
                                 coldStart to cold, 1f to cold,
                                 startY = 0f,
                                 endY = h,

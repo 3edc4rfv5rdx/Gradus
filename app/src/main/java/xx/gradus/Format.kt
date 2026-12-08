@@ -79,6 +79,18 @@ fun pressureValue(unit: PressureUnit, seaLevelHpa: Double, surfaceHpa: Double): 
     PressureUnit.MMHG -> surfaceHpa * MMHG_PER_HPA
 }
 
+/** Standard pressure at sea level, hPa. */
+private const val NORMAL_HPA = 1013.25
+
+/**
+ * The normal pressure in [unit]: the standard at sea level, and for the reading
+ * at the place's height the same carried up by the ratio of a reading at the
+ * place to its sea-level one, so a city 150 m up has its normal near 746 mmHg,
+ * not 760; NaN for a missing reading.
+ */
+fun normalPressure(unit: PressureUnit, seaLevelHpa: Double, surfaceHpa: Double): Double =
+    pressureValue(unit, NORMAL_HPA, NORMAL_HPA * surfaceHpa / seaLevelHpa)
+
 /** What the wind's direction is shown as. */
 enum class WindDirectionStyle { ARROW, LETTERS }
 
