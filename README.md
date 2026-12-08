@@ -42,12 +42,17 @@ comes from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
   screen the forecast is also fetched in the background, once every two hours
   (at a random minute between :30 and :55 past an even hour); *My location* is
   then the place the app last found, not a fresh fix.
+- **Morning notification**: turned on in Settings, it comes with the background
+  fetch between 8:30 and 8:55 and says what is worth knowing today: when rain or
+  snow starts, frost tonight, gusts of 15 m/s and more, and a high tomorrow 7°
+  or more away from today's. On a day with none of these there is no notification.
 - **Settings**:
   - temperature in °C or °F;
   - wind speed in m/s or km/h, and wind direction as compass letters or an arrow;
   - the hourly list by 1 or 3 hours;
   - pressure in mmHg (at the place's own height, as local forecasts give it) or
     hPa (reduced to sea level);
+  - the morning notification;
   - light/dark theme, accent colour, language (English, Русский, Українська), and
     the update check at launch.
 
@@ -64,7 +69,8 @@ Without it, add a city by name instead.
 The app goes online for four things only: the forecast, the sea temperature and
 the city search, all from Open-Meteo, and the check for a newer version on the
 home server in the local network, which can be turned off. With a widget on the
-home screen the forecast is also fetched in the background. The name of the place you are in is looked up by Android's own
+home screen or the morning notification on, the forecast is also fetched in the
+background. The name of the place you are in is looked up by Android's own
 geocoder. Nothing else is sent anywhere, and the app's data is left out of cloud
 backups and device transfers.
 

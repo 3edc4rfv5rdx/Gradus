@@ -1,6 +1,11 @@
 package xx.gradus.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -28,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.work.ExistingWorkPolicy
 import dev.updater.Updater
 import xx.gradus.AppSettings
 import xx.gradus.R
@@ -38,13 +44,14 @@ import xx.gradus.ThemeMode
 import xx.gradus.WindDirectionStyle
 import xx.gradus.WindUnit
 import xx.gradus.currentLanguageTag
+import xx.gradus.scheduleFetch
 import xx.gradus.setLanguageTag
 import xx.gradus.supportedLanguages
 
 /** Which editor is open; only one can be at a time. */
 private enum class Editing { NONE, THEME, ACCENT, LANGUAGE, TEMP_UNIT, WIND_UNIT, WIND_DIRECTION, PRESSURE_UNIT, HOUR_STEP }
 
-/** Temperature, wind and pressure units, how the wind is shown, the hourly list's step, then theme, accent colour, language, the moon, the sea, and the start-up update check. */
+/** Temperature, wind and pressure units, how the wind is shown, the hourly list's step, then theme, accent colour, language, the moon, the sea, the morning notification, and the start-up update check. */
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -58,6 +65,16 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val hourStep by AppSettings.hourStep.collectAsState()
     val showMoon by AppSettings.showMoon.collectAsState()
     val showSea by AppSettings.showSea.collectAsState()
+    val morningNotice by AppSettings.morningNotice.collectAsState()
+
+    // On only with the permission to post it; the background fetch that brings it is queued at once.
+    fun turnOnMorningNotice() {
+        AppSettings.setMorningNotice(context, true)
+        scheduleFetch(context, ExistingWorkPolicy.KEEP)
+    }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) turnOnMorningNotice()
+    }
 
     val systemLabel = stringResource(R.string.language_system)
     val languages = remember(context, systemLabel) { supportedLanguages(context, systemLabel) }
@@ -133,6 +150,16 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         SwitchRow(stringResource(R.string.setting_moon), showMoon) { AppSettings.setShowMoon(context, it) }
         HorizontalDivider()
         SwitchRow(stringResource(R.string.setting_sea), showSea) { AppSettings.setShowSea(context, it) }
+        HorizontalDivider()
+        SwitchRow(stringResource(R.string.setting_morning_notice), morningNotice) { on ->
+            when {
+                !on -> AppSettings.setMorningNotice(context, false)
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ->
+                    askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else -> turnOnMorningNotice()
+            }
+        }
         HorizontalDivider()
         SwitchRow(stringResource(R.string.setting_update_check), updateCheck) {
             updateCheck = it

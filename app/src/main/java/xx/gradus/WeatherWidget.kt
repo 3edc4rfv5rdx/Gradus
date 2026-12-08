@@ -1,11 +1,9 @@
 package xx.gradus
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
 import androidx.work.ExistingWorkPolicy
@@ -20,7 +18,7 @@ private const val ICON_DP = 48
  * the place selected in the app, read from the stored forecast at the hour it
  * is now; a tap opens the app. Redrawn every half hour by the system and after
  * each fetch, and while one is on the home screen the forecast is fetched in
- * the background too.
+ * the background too, as it is for the morning notification.
  */
 class WeatherWidget : AppWidgetProvider() {
 
@@ -31,7 +29,7 @@ class WeatherWidget : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        cancelFetch(context)
+        if (!backgroundFetchWanted(context)) cancelFetch(context)
     }
 
     companion object {
@@ -68,15 +66,7 @@ class WeatherWidget : AppWidgetProvider() {
                 R.id.widget_place,
                 AppSettings.placeFor(key)?.name ?: localizedContext(context).getString(R.string.my_location),
             )
-            // As the launcher opens it: an app already running comes back as it was left.
-            val open = Intent(context, MainActivity::class.java)
-                .setAction(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_LAUNCHER)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            views.setOnClickPendingIntent(
-                R.id.widget_root,
-                PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
-            )
+            views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context))
             manager.updateAppWidget(ids, views)
         }
     }

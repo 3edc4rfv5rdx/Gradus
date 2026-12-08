@@ -42,6 +42,12 @@ fun tempIn(unit: TempUnit, celsius: Double): Double = when (unit) {
     TempUnit.FAHRENHEIT -> celsius * 9 / 5 + 32
 }
 
+/** A difference of [celsius] degrees in [unit]: Fahrenheit degrees are smaller. */
+fun tempDeltaIn(unit: TempUnit, celsius: Double): Double = when (unit) {
+    TempUnit.CELSIUS -> celsius
+    TempUnit.FAHRENHEIT -> celsius * 9 / 5
+}
+
 /** A temperature already in [unit], written as [formatTemp] writes it. */
 fun formatDegrees(degrees: Double, unit: TempUnit): String {
     if (degrees.isNaN()) return NO_VALUE

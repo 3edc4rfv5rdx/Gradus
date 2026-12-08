@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: A morning notification, turned on in Settings, about rain or snow today, frost tonight, strong gusts and a sharp change tomorrow.
 - N: A home-screen widget with the weather icon, temperature and place, its forecast fetched in the background every two hours.
 - N: A swipe left or right in the day charts pages to the next or the previous day.
 - F: The day charts stand nearer the screen's sides, their scale column narrower.

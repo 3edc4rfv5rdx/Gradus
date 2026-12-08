@@ -91,4 +91,13 @@
         <item>NW</item>
     </string-array>
     <string name="widget_description">The weather now at the place chosen in the app</string>
+    <string name="notice_channel">Morning weather</string>
+    <string name="setting_morning_notice">Morning notification</string>
+    <string name="notice_rain_from">Rain from %1$s</string>
+    <string name="notice_sleet_from">Rain and snow from %1$s</string>
+    <string name="notice_snow_from">Snow from %1$s</string>
+    <string name="notice_frost">Frost tonight down to %1$s</string>
+    <string name="notice_gusts">Gusts up to %1$d %2$s</string>
+    <string name="notice_warmer">Tomorrow %1$s warmer</string>
+    <string name="notice_colder">Tomorrow %1$s colder</string>
 </resources>

@@ -88,4 +88,13 @@
         <item>СЗ</item>
     </string-array>
     <string name="widget_description">Погода сейчас в месте, выбранном в приложении</string>
+    <string name="notice_channel">Утренняя погода</string>
+    <string name="setting_morning_notice">Утреннее уведомление</string>
+    <string name="notice_rain_from">Дождь с %1$s</string>
+    <string name="notice_sleet_from">Дождь со снегом с %1$s</string>
+    <string name="notice_snow_from">Снег с %1$s</string>
+    <string name="notice_frost">Заморозок ночью до %1$s</string>
+    <string name="notice_gusts">Порывы ветра до %1$d %2$s</string>
+    <string name="notice_warmer">Завтра на %1$s теплее</string>
+    <string name="notice_colder">Завтра на %1$s холоднее</string>
 </resources>

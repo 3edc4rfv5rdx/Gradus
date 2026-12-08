@@ -1,6 +1,8 @@
 package xx.gradus
 
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -75,6 +77,18 @@ import xx.gradus.ui.WindowLight
 import xx.gradus.ui.accentAt
 import xx.gradus.ui.fetchedTimeText
 import xx.gradus.ui.isDarkTheme
+
+/**
+ * Opens the app as the launcher does, so one already running comes back as it
+ * was left: for the widget and the notification.
+ */
+fun openAppIntent(context: Context): PendingIntent {
+    val open = Intent(context, MainActivity::class.java)
+        .setAction(Intent.ACTION_MAIN)
+        .addCategory(Intent.CATEGORY_LAUNCHER)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+    return PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+}
 
 // One description of this app's release, for the silent check at start-up and
 // the About dialog's button alike.

@@ -27,31 +27,40 @@ private const val FETCH_FIRST_MINUTE = 30
 private const val FETCH_SPREAD_MINUTES = 25
 
 /**
- * The widget's forecast renewed while the app is closed. A place picked from the
- * list is fetched by its coordinates; "my location" for where the app last found
- * the phone, as an app in the background is not told where it is.
+ * The forecast renewed while the app is closed, for the widget and the morning
+ * notification. A place picked from the list is fetched by its coordinates;
+ * "my location" for where the app last found the phone, as an app in the
+ * background is not told where it is.
  */
 class ForecastWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val context = applicationContext
-        // The next one first, so nothing below can break the chain; it waits for this one to end.
-        if (WeatherWidget.hasWidgets(context)) scheduleFetch(context, ExistingWorkPolicy.APPEND_OR_REPLACE)
         AppSettings.loadOnce(context)
+        // The next one first, so nothing below can break the chain; it waits for this one to end.
+        if (backgroundFetchWanted(context)) scheduleFetch(context, ExistingWorkPolicy.APPEND_OR_REPLACE)
         val key = AppSettings.selectedKey.value
-        val place = AppSettings.placeFor(key) ?: return Result.success()
-        // The app has just fetched it: nothing to renew.
+        val place = AppSettings.placeFor(key)
+        // Not when the app has just fetched it.
         val fetchedAt = ForecastCache.load(context, key)?.fetchedAt ?: 0L
-        if (!isStale(fetchedAt, System.currentTimeMillis())) return Result.success()
-        try {
-            fetchToCache(context, key, place)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // No network or a bad answer: the next one tries again.
+        if (place != null && isStale(fetchedAt, System.currentTimeMillis())) {
+            try {
+                fetchToCache(context, key, place)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // No network or a bad answer: the next one tries again, and the notification uses the stored forecast.
+            }
         }
+        postMorningNoticeIfDue(context, key, place)
         return Result.success()
     }
+}
+
+/** Something wants the forecast while the app is closed: a widget on the home screen, or the morning notification. */
+fun backgroundFetchWanted(context: Context): Boolean {
+    AppSettings.loadOnce(context)
+    return AppSettings.morningNotice.value || WeatherWidget.hasWidgets(context)
 }
 
 /** Queues the next background fetch, at [nextFetchTime], once the phone is online. */

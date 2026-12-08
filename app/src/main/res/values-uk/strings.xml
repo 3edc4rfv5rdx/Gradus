@@ -88,4 +88,13 @@
         <item>ПЗ</item>
     </string-array>
     <string name="widget_description">Погода зараз у місці, вибраному в застосунку</string>
+    <string name="notice_channel">Ранкова погода</string>
+    <string name="setting_morning_notice">Ранкове сповіщення</string>
+    <string name="notice_rain_from">Дощ з %1$s</string>
+    <string name="notice_sleet_from">Дощ зі снігом з %1$s</string>
+    <string name="notice_snow_from">Сніг з %1$s</string>
+    <string name="notice_frost">Заморозок уночі до %1$s</string>
+    <string name="notice_gusts">Пориви вітру до %1$d %2$s</string>
+    <string name="notice_warmer">Завтра на %1$s тепліше</string>
+    <string name="notice_colder">Завтра на %1$s холодніше</string>
 </resources>

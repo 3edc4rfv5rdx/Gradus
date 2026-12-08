@@ -90,12 +90,13 @@ fun TempText(celsius: Double, style: TextStyle, modifier: Modifier = Modifier, t
 }
 
 @Composable
-fun windUnitLabel(unit: WindUnit): String = stringResource(
-    when (unit) {
-        WindUnit.MS -> R.string.unit_ms
-        WindUnit.KMH -> R.string.unit_kmh
-    },
-)
+fun windUnitLabel(unit: WindUnit): String = stringResource(windUnitRes(unit))
+
+/** The wind unit's name, for text made outside a composable. */
+fun windUnitRes(unit: WindUnit): Int = when (unit) {
+    WindUnit.MS -> R.string.unit_ms
+    WindUnit.KMH -> R.string.unit_kmh
+}
 
 @Composable
 fun tempUnitLabel(unit: TempUnit): String = stringResource(

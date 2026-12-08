@@ -12,6 +12,7 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.LocalDate
 import java.util.Locale
 
 /** Light/dark override; SYSTEM follows the device setting. */
@@ -40,6 +41,8 @@ object AppSettings {
     private const val KEY_HOUR_STEP = "hour_step"
     private const val KEY_SHOW_MOON = "show_moon"
     private const val KEY_SHOW_SEA = "show_sea"
+    private const val KEY_MORNING_NOTICE = "morning_notice"
+    private const val KEY_LAST_NOTICE = "last_notice_date"
 
     private val _themeMode = MutableStateFlow(ThemeMode.SYSTEM)
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
@@ -83,6 +86,10 @@ object AppSettings {
     private val _showSea = MutableStateFlow(true)
     val showSea: StateFlow<Boolean> = _showSea.asStateFlow()
 
+    /** The morning notification about rain, frost, wind and a sharp change; asks for the permission when turned on. */
+    private val _morningNotice = MutableStateFlow(false)
+    val morningNotice: StateFlow<Boolean> = _morningNotice.asStateFlow()
+
     private var loaded = false
 
     /** [load] unless something in this process already has: its values are the live ones. */
@@ -107,6 +114,7 @@ object AppSettings {
         _hourStep.value = enumOr(prefs.getString(KEY_HOUR_STEP, null), HourStep.ONE)
         _showMoon.value = prefs.getBoolean(KEY_SHOW_MOON, true)
         _showSea.value = prefs.getBoolean(KEY_SHOW_SEA, true)
+        _morningNotice.value = prefs.getBoolean(KEY_MORNING_NOTICE, false)
     }
 
     /** Added at the end; a place already in the list is not added twice. */
@@ -170,6 +178,19 @@ object AppSettings {
     fun setShowSea(context: Context, show: Boolean) {
         _showSea.value = show
         prefs(context).edit { putBoolean(KEY_SHOW_SEA, show) }
+    }
+
+    fun setMorningNotice(context: Context, on: Boolean) {
+        _morningNotice.value = on
+        prefs(context).edit { putBoolean(KEY_MORNING_NOTICE, on) }
+    }
+
+    /** The phone's day the morning notification was last worked out on; null before the first. */
+    fun lastNoticeDate(context: Context): LocalDate? =
+        prefs(context).getString(KEY_LAST_NOTICE, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    fun setLastNoticeDate(context: Context, date: LocalDate) {
+        prefs(context).edit { putString(KEY_LAST_NOTICE, date.toString()) }
     }
 
     fun setWindDirection(context: Context, style: WindDirectionStyle) {
