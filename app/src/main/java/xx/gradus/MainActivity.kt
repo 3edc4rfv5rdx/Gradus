@@ -48,6 +48,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,6 +84,13 @@ import xx.gradus.ui.isDarkTheme
 private const val EXTRA_OPEN_HOME = "xx.gradus.OPEN_HOME"
 
 /**
+ * FLAG_UPDATE_CURRENT replaces only the extras of a PendingIntent the system
+ * still holds, never the intent's flags, and the widget keeps its old one alive
+ * across updates: a change to the flags below needs a new request code.
+ */
+private const val OPEN_APP_REQUEST = 1
+
+/**
  * Opens the app on its Now tab, an already running one included: for the
  * widget and the notification. CLEAR_TOP with SINGLE_TOP hands the intent to
  * the running activity's onNewIntent instead of only bringing its task forward.
@@ -95,7 +103,7 @@ fun openAppIntent(context: Context): PendingIntent {
         .addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
         )
-    return PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    return PendingIntent.getActivity(context, OPEN_APP_REQUEST, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 }
 
 // One description of this app's release, for the silent check at start-up and
@@ -228,10 +236,13 @@ private fun MainScreen(weather: WeatherViewModel, homeRequests: Int, onAbout: ()
         bottomBar = { TabBar(current, onPick = { current = it }) },
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            when (current) {
-                Tab.NOW -> NowScreen(weather, requestLocation, pickPlace)
-                Tab.HOURLY -> HourlyScreen(weather, requestLocation, pickPlace)
-                Tab.SETTINGS -> SettingsScreen()
+            // A new request starts the tab afresh: an open day chart or dialog closes, the list scrolls back up.
+            key(homeRequests) {
+                when (current) {
+                    Tab.NOW -> NowScreen(weather, requestLocation, pickPlace)
+                    Tab.HOURLY -> HourlyScreen(weather, requestLocation, pickPlace)
+                    Tab.SETTINGS -> SettingsScreen()
+                }
             }
         }
     }

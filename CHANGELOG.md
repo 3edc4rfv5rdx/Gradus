@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The widget and the notification also close an open day chart or dialog and scroll back to the top.
 - F: A tap on the widget or the morning notification opens the Now tab.
 - I: The full build prints the time it finished.
 - N: A morning notification, turned on in Settings, about rain or snow today, frost tonight, strong gusts and a sharp change tomorrow.
