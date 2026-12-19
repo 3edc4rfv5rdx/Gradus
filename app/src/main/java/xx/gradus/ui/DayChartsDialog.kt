@@ -200,7 +200,7 @@ fun DayChartsDialog(forecast: Forecast, day: Day, onDismiss: () -> Unit) {
 }
 
 /**
- * One day hour by hour: temperature, the precipitation if any falls, wind with
+ * One day hour by hour: temperature, precipitation, empty on a dry day, wind with
  * its gusts, humidity, pressure and the UV index, each a small chart over the same hours, in
  * the units picked in Settings. On today a line marks the current reading's time.
  */
@@ -229,14 +229,12 @@ private fun DayCharts(forecast: Forecast, day: Day) {
             reference = tempIn(tempUnit, 0.0),
             zeroBand = tempIn(tempUnit, -ZERO_BAND)..tempIn(tempUnit, ZERO_BAND),
         ) { formatDegrees(it, tempUnit) }
-        if (hours.any { it.precipitation > 0 }) {
-            Chart(
-                "${stringResource(R.string.precipitation)}, ${stringResource(R.string.unit_mm)}",
-                listOf(Series(series { it.precipitation }, bright(RainText), Mark.BARS)),
-                nowAt,
-                minStep = 0.1,
-            ) { String.format(Locale.getDefault(), "%.1f", it) }
-        }
+        Chart(
+            "${stringResource(R.string.precipitation)}, ${stringResource(R.string.unit_mm)}",
+            listOf(Series(series { it.precipitation }, bright(RainText), Mark.BARS)),
+            nowAt,
+            minStep = 0.1,
+        ) { String.format(Locale.getDefault(), "%.1f", it) }
         // The gusts dashed and paler, under the wind's own line.
         Chart(
             "${stringResource(R.string.wind_and_gusts)}, ${windUnitLabel(windUnit)}",
@@ -282,7 +280,8 @@ private fun scaleY(v: Double, scale: Scale, h: Float, inset: Float): Float =
  * A caption, the chart on a scale of round steps with each step's figure beside
  * it, the hours under it. A [reference], in the unit shown, is marked bolder
  * than the steps when it falls on the scale. With a [zeroBand], a TEMPERATURE
- * line is plain inside it and warm or cold outside. Bars count from zero.
+ * line is plain inside it and warm or cold outside. Bars count from zero, up to a
+ * step at least, so a chart of nothing but zeros stands empty on zero.
  */
 @Composable
 private fun Chart(
@@ -298,7 +297,7 @@ private fun Chart(
     val values = series.flatMap { s -> s.points.map { it.second } }.filterNot { it.isNaN() }
     val bars = series.any { it.mark == Mark.BARS }
     val lo = values.minOrNull()?.let { if (bars) minOf(it, 0.0) else it }
-    val hi = values.maxOrNull()
+    val hi = values.maxOrNull()?.let { if (bars) maxOf(it, minStep) else it }
     val scale = if (lo != null && hi != null) {
         niceScale(lo, hi, minStep, maxIntervals = ((height - SCALE_INSET * 2) / TICK_PITCH).toInt().coerceAtLeast(1))
     } else {
