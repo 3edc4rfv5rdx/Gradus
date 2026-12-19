@@ -231,7 +231,7 @@ private fun DayCharts(forecast: Forecast, day: Day) {
         ) { formatDegrees(it, tempUnit) }
         Chart(
             "${stringResource(R.string.precipitation)}, ${stringResource(R.string.unit_mm)}",
-            listOf(Series(series { it.precipitation }, bright(RainText), Mark.BARS)),
+            listOf(Series(series { it.precipitation }, line, Mark.BARS)),
             nowAt,
             minStep = 0.1,
         ) { String.format(Locale.getDefault(), "%.1f", it) }

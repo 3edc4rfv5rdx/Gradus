@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- F: The precipitation amounts and chart bars take the accent colour.
 - F: The day charts keep the precipitation chart on a dry day, empty.
 - E: A two-digit current temperature fits on one line.
 - F: The widget and the notification also close an open day chart or dialog and scroll back to the top.

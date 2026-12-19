@@ -67,7 +67,6 @@ import kotlin.math.sin
 
 val WarmText = Color(0xFFE53935)
 val ColdText = Color(0xFF2196F3)
-val RainText = Color(0xFF42A5F5)
 private val SunArcColor = Color(0xFFFFB300)
 
 /** Above zero red, below it blue, zero itself in the plain text colour — as the reading is rounded. */
@@ -432,7 +431,7 @@ fun TempRangeBar(min: Double, max: Double, weekMin: Double, weekMax: Double, mod
 private const val NOTABLE_PRECIPITATION_MM = 0.1
 
 /**
- * "1,3 mm" black on light blue, which reads in either theme; a plain grey "0"
+ * "1,3 mm" on the accent colour, as the wind's letters are; a plain grey "0"
  * centred in the column when it stays dry; nothing when the service sent no amount.
  */
 @Composable
@@ -452,11 +451,11 @@ fun PrecipitationPill(mm: Double) {
     Text(
         precipitationText(mm),
         style = MaterialTheme.typography.bodyMedium,
-        color = Color.Black,
+        color = MaterialTheme.colorScheme.onPrimary,
         maxLines = 1,
         softWrap = false,
         modifier = Modifier
-            .background(RainText, RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
