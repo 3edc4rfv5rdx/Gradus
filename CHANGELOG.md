@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+## v0.6.60 (2026-12-19)
 - F: The precipitation amounts and chart bars take the accent colour.
 - F: The day charts keep the precipitation chart on a dry day, empty.
 - E: A two-digit current temperature fits on one line.
