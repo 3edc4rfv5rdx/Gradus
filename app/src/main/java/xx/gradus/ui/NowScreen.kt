@@ -112,7 +112,8 @@ private fun CurrentBlock(forecast: Forecast, seaTemp: Double) {
         verticalAlignment = Alignment.Bottom,
     ) {
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            TempText(now.temp, MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp))
+            val long = formatTemp(now.temp, tempUnit).length >= LONG_TEMP_LENGTH
+            TempText(now.temp, MaterialTheme.typography.displayLarge.copy(fontSize = if (long) LONG_TEMP_SIZE else TEMP_SIZE))
             // Two lines, so a long caption in another language does not push the figure off.
             Text(
                 stringResource(R.string.feels_like),
@@ -154,6 +155,12 @@ private fun CurrentBlock(forecast: Forecast, seaTemp: Double) {
         }
     }
 }
+
+private val TEMP_SIZE = 72.sp
+
+/** The current temperature's size from [LONG_TEMP_LENGTH] characters on: "+12°" on one line of a 360dp-wide screen. */
+private val LONG_TEMP_SIZE = 56.sp
+private const val LONG_TEMP_LENGTH = 4
 
 private const val SEA_FIGURE_SCALE = 1.5f
 
